@@ -1,3 +1,4 @@
+import { ServerConnector } from "./api.js";
 import { EurekaDrive } from "./drive.js";
 import { ErrorHandler } from "./error.js";
 import { TrayIcon } from "./tray.js";

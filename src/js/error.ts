@@ -45,8 +45,7 @@ class ErrorHandler {
     }
 
     static globalErrorHandler(err: any) {
-        const axiosError: AxiosError | false =
-            err instanceof AxiosError && (err as AxiosError);
+        const axiosError = axios.isAxiosError(err) && (err as AxiosError);
 
         if (axiosError) {
             const data = axiosError.response?.data as
@@ -104,6 +103,9 @@ class ErrorHandler {
                         );
                     break;
             }
+        } else {
+            console.error(err);
+            this.error(err);
         }
     }
 }

@@ -24,6 +24,15 @@ div.popup#blockyheadman_eurekaDriveTray {
         }
     }
 
+    .success-text {
+        font-weight: bold;
+        color: var(--clr-green-fg) !important;
+    }
+
+    .hidden {
+        display: none;
+    }
+
     .center-text {
         text-align: center;
     }

@@ -1,3 +1,4 @@
+import { ServerConnector } from "./api.js";
 import { ErrorHandler } from "./error.js";
 import EurekaDriveProcess from "./process.js";
 
@@ -22,7 +23,7 @@ class TrayIcon extends TrayIconProcess {
         target: EurekaDriveProcess,
     ) {
         const centerContainer = popup.querySelector("div.center-content");
-        if (!centerContainer) return;
+        if (!centerContainer) return false;
 
         const aboutButton = centerContainer.querySelector("button#trayAbout");
         if (aboutButton) {
@@ -134,7 +135,9 @@ class TrayIcon extends TrayIconProcess {
         if (loginButton) {
             loginButton.addEventListener("click", async () => {
                 popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
-                this.setupLoginInteractions(popup, target);
+                if (!(await this.setupLoginInteractions(popup, target))) {
+                    popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                }
             });
         }
 
@@ -144,49 +147,70 @@ class TrayIcon extends TrayIconProcess {
                 target.killSelf();
             });
         }
+
+        return true;
     }
 
     private async setupLoginInteractions(
         popup: HTMLDivElement,
         target: EurekaDriveProcess,
     ) {
-        const centerContainer = popup.querySelector("div.center-content");
-        if (!centerContainer) return;
+        const centerContainer =
+            popup.querySelector<HTMLDivElement>("div.center-content");
+        if (!centerContainer) return false;
 
-        const loginButton = centerContainer.querySelector(
+        const usernameInput = centerContainer.querySelector<HTMLInputElement>(
+            "input#trayUsernameField",
+        );
+        if (!usernameInput) return false;
+        const passwordInput = centerContainer.querySelector<HTMLInputElement>(
+            "input#trayPasswordField",
+        );
+        if (!passwordInput) return false;
+        const errorText =
+            centerContainer.querySelector<HTMLButtonElement>("p#trayLoginErr");
+        if (!errorText) return false;
+
+        const loginButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#trayTryLogin",
         );
         if (loginButton) {
             loginButton.addEventListener("click", async () => {
-                await MessageBox(
-                    {
-                        title: "Not Implemented!",
-                        message: `Try again later loser :p`,
-                        buttons: [
-                            {
-                                caption: "Okay..",
-                                action: () => {},
-                                suggested: true,
-                            },
-                        ],
-                        image: "InfoIcon",
-                        sound: "arcos.dialog.info",
-                    },
-                    target.pid,
-                    true,
+                const result = await ServerConnector.login(
+                    usernameInput.value,
+                    passwordInput.value,
                 );
+
+                if (typeof result !== "string") {
+                    errorText.innerText = `${result.text}`;
+
+                    errorText.classList.remove("success-text");
+                    errorText.classList.add("error-text");
+                    errorText.classList.remove("hidden");
+                    return;
+                } else {
+                    errorText.innerText = `Login Successful!`;
+
+                    errorText.classList.remove("error-text");
+                    errorText.classList.add("success-text");
+                    errorText.classList.remove("hidden");
+                }
             });
         }
 
-        const cancelButton = centerContainer.querySelector(
+        const cancelButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#trayLoginCancel",
         );
         if (cancelButton) {
             cancelButton.addEventListener("click", async () => {
                 popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
-                this.setupBaseInteractions(popup, target);
+                if (!(await this.setupBaseInteractions(popup, target))) {
+                    popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                }
             });
         }
+
+        return true;
     }
 }
 
