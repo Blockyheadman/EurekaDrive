@@ -90,8 +90,6 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         if (path.trim().length === 0) return false;
         if (!path.startsWith("/")) path = "/" + path;
 
-        console.log(path);
-
         return await this.serverConnector.createFolder(path);
     }
 
@@ -182,7 +180,6 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         const note = folderSearch.notes.find((val) => {
             const name = val.name;
             const result = name === fileNameNoExt;
-            console.log(`"${name}" === "${fileNameNoExt}"`);
             return result;
         });
 
@@ -221,13 +218,11 @@ Do you wish to overwrite the existing note?`,
                 true,
             );
         } else {
-            console.log("making new note..");
             const text = await data.text();
 
             let folderId: string | undefined = undefined;
             if (directory.length > 0) {
                 folderId = folderSearch.folderId;
-                console.log("folderId:", folderId);
             }
 
             const note = await this.serverConnector.createNote(

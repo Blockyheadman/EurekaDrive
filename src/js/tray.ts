@@ -275,6 +275,12 @@ class TrayIcon extends TrayIconProcess {
             "input#trayUsernameField",
         );
         if (!usernameInput) return false;
+
+        const username = target.getAppPreference("username");
+        if (username && typeof username === "string") {
+            usernameInput.value = username;
+        }
+
         const passwordInput = centerContainer.querySelector<HTMLInputElement>(
             "input#trayPasswordField",
         );
@@ -292,6 +298,7 @@ class TrayIcon extends TrayIconProcess {
                     usernameInput.value,
                     passwordInput.value,
                 );
+                passwordInput.value = "";
 
                 if (typeof result !== "string") {
                     errorText.innerText = `${result.text}`;
@@ -307,7 +314,24 @@ class TrayIcon extends TrayIconProcess {
                     errorText.classList.add("success-text");
                     errorText.classList.remove("hidden");
 
-                    target.updateAppPreference("token", result);
+                    const image = await fs.direct(
+                        util.join(workingDirectory, "..", "icon.png"),
+                    );
+                    const elevated = await daemon.elevation?.manuallyElevate({
+                        what: "EurekaDrive needs your permission to save a token to AppPreferences",
+                        image: image ?? "DriveIcon",
+                        title: target.name,
+                        description: "by Blockyheadman",
+                        level: 1,
+                    });
+
+                    if (elevated) {
+                        target.updateAppPreference(
+                            "username",
+                            usernameInput.value,
+                        );
+                        target.updateAppPreference("token", result);
+                    }
 
                     popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
                     if (!(await this.setupBaseInteractions(popup, target))) {
