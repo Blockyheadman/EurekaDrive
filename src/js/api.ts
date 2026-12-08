@@ -9,16 +9,18 @@ import EurekaDriveProcess from "./process.js";
 import { Util } from "./util.js";
 
 class ServerConnector {
-    static readonly apiURL: string = "https://eureka.izkuipers.nl/api";
-    private static axios: AxiosInstance = axios.create({
+    readonly apiURL: string = "https://eureka.izkuipers.nl/api";
+    private axios: AxiosInstance = axios.create({
         baseURL: this.apiURL,
     });
-    private static token?: string;
-    private static proc?: EurekaDriveProcess;
+    private app: EurekaDriveProcess;
 
-    public static loadToken(app: EurekaDriveProcess) {
-        this.proc = app;
-        const token = app.getAppPreference("token");
+    constructor(app: EurekaDriveProcess) {
+        this.app = app;
+    }
+
+    public getToken() {
+        const token = this.app.getAppPreference("token");
 
         if (!(typeof token === "string")) {
             return;
@@ -26,21 +28,29 @@ class ServerConnector {
 
         if (!this.getUserInfo(token)) {
             console.error("invalid token! resetting");
-            app.updateAppPreference("token", undefined);
+            this.app.updateAppPreference("token", undefined);
             return;
         }
 
-        this.token = token;
-
         return token;
-
-        // this.token = token;
     }
 
-    public static async getUserInfo(
-        token = this.token,
+    public async loggedIn() {
+        const token = this.getToken();
+        if (!token) return false;
+
+        const userInfo = await this.getUserInfo(token);
+        if (!userInfo) return false;
+
+        return true;
+    }
+
+    public async getUserInfo(
+        token = this.getToken(),
     ): Promise<ExistingEurekaUser | undefined> {
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios!.get(`/auth/user/info`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
@@ -48,14 +58,14 @@ class ServerConnector {
 
             return response.data as ExistingEurekaUser;
         } catch (e) {
-            ErrorHandler.globalErrorHandler(e);
+            ErrorHandler.globalErrorHandler(e, this);
             return undefined;
         }
     }
 
     // #region LOGIN
 
-    static async login(
+    async login(
         username: string,
         password: string,
     ): Promise<string | AxiosErrorResponse> {
@@ -72,26 +82,28 @@ class ServerConnector {
             if (!token)
                 return { code: response.status, text: response.statusText };
 
-            this.token = token;
-
             return response.data?.token as string;
         } catch (e) {
-            ErrorHandler.globalErrorHandler(e);
+            ErrorHandler.globalErrorHandler(e, this);
             return { code: 400, text: `${e}` };
         }
     }
 
-    static async logout(token = this.token) {
+    async logout(token = this.getToken()) {
         try {
-            await this.axios!.post(`/auth/logout`, undefined, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+            await this.axios!.post(
+                `/auth/logout`,
+                {},
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                },
+            );
 
-            this.proc?.updateAppPreference("token", undefined);
+            this.app?.updateAppPreference("token", undefined);
 
             return true;
         } catch (e) {
-            ErrorHandler.globalErrorHandler(e);
+            ErrorHandler.globalErrorHandler(e, this);
             return false;
         }
     }
@@ -100,7 +112,35 @@ class ServerConnector {
 
     // #region FOLDER
 
-    static async readFolderByPath(path = "", token = this.token) {
+    async createFolder(path: string, token = this.getToken()) {
+        try {
+            const response = await this.axios!.post(
+                `/folders/create/${path}`,
+                {},
+                {
+                    headers: { Authorization: `Bearer ${token}` },
+                },
+            );
+
+            return response.status === 200;
+        } catch (e) {
+            ErrorHandler.globalErrorHandler(e, this);
+            return false;
+        }
+    }
+
+    async deleteFolder(id: string) {
+        try {
+            const response = await this.axios!.delete(`/folders/delete/${id}`);
+
+            return response.status === 200;
+        } catch (e) {
+            ErrorHandler.globalErrorHandler(e, this);
+            return false;
+        }
+    }
+
+    async readFolderByPath(path = "", token = this.getToken()) {
         try {
             const response = await this.axios!.get(
                 path
@@ -116,7 +156,7 @@ class ServerConnector {
 
             return response.data as FolderRead;
         } catch (e) {
-            ErrorHandler.globalErrorHandler(e);
+            ErrorHandler.globalErrorHandler(e, this);
             return undefined;
         }
     }
@@ -125,9 +165,48 @@ class ServerConnector {
 
     // #region NOTE
 
-    static async readNote(
+    async createNote(
+        name: string,
+        data: string,
+        folderId?: string,
+        token = this.getToken(),
+    ) {
+        try {
+            const response = await this.axios!.post(
+                `/notes`,
+                axios.toFormData({ name, data, folderId }),
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+
+            return response.data as ExistingEurekaNote;
+        } catch (e) {
+            ErrorHandler.globalErrorHandler(e, this);
+            return undefined;
+        }
+    }
+
+    async writeNote(
         id: string,
-        token = this.token,
+        data: string,
+        token = this.getToken(),
+    ): Promise<boolean> {
+        try {
+            const response = await this.axios!.put(
+                `/notes/write/${id}`,
+                axios.toFormData({ data }),
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+
+            return response.status === 200;
+        } catch (e) {
+            ErrorHandler.globalErrorHandler(e, this);
+            return false;
+        }
+    }
+
+    async readNote(
+        id: string,
+        token = this.getToken(),
     ): Promise<ExistingEurekaNote | undefined> {
         try {
             const response = await this.axios!.get(`/notes/read/${id}`, {
@@ -136,7 +215,7 @@ class ServerConnector {
 
             return response.data as ExistingEurekaNote;
         } catch (e) {
-            ErrorHandler.globalErrorHandler(e);
+            ErrorHandler.globalErrorHandler(e, this);
             return undefined;
         }
     }

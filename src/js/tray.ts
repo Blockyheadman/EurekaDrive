@@ -1,5 +1,4 @@
-import { ServerConnector } from "./api.js";
-import { ErrorHandler } from "./error.js";
+import { type ServerConnector } from "./api.js";
 import EurekaDriveProcess from "./process.js";
 
 const TrayHTML = await loadHtml("../tray.html");
@@ -9,14 +8,18 @@ const LoadHTMLFailed =
     "<p>Uh oh.. The content failed to load. Contact the Developer (Blockyheadman) :p</p>";
 
 class TrayIcon extends TrayIconProcess {
-    private token?: string;
+    override name = "EurekaDriveTray";
+    private serverConnector: ServerConnector;
 
-    constructor(handler: any, pid: number, parentPid: number, data: any) {
-        super(handler, pid, parentPid, data);
+    constructor(pid: number, parentPid: number, data: ShellTrayIcon) {
+        super(pid, parentPid, data);
+
+        const parentProc = handler.getProcess<EurekaDriveProcess>(parentPid);
+        if (!parentProc) throw new Error("Parent process not found.");
+        this.serverConnector = parentProc.serverConnector;
     }
 
     async renderPopup(popup: HTMLDivElement, target: EurekaDriveProcess) {
-        this.token = ServerConnector.loadToken(target);
         popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
         await this.setupBaseInteractions(popup, target);
     }
@@ -47,8 +50,7 @@ class TrayIcon extends TrayIconProcess {
                 "button#trayLogout",
             );
 
-        const userInfo = await ServerConnector.getUserInfo(this.token);
-        console.log(userInfo);
+        const userInfo = await this.serverConnector.getUserInfo();
 
         if (userInfo) {
             loggedInText.innerText = `Logged in as "${userInfo.username}"`;
@@ -240,7 +242,7 @@ class TrayIcon extends TrayIconProcess {
             );
         if (logoutButton) {
             logoutButton.addEventListener("click", async () => {
-                if (await ServerConnector.logout(this.token)) {
+                if (await this.serverConnector.logout()) {
                     await this.showLogin(popup);
                 }
             });
@@ -286,7 +288,7 @@ class TrayIcon extends TrayIconProcess {
         );
         if (loginButton) {
             loginButton.addEventListener("click", async () => {
-                const result = await ServerConnector.login(
+                const result = await this.serverConnector.login(
                     usernameInput.value,
                     passwordInput.value,
                 );

@@ -7,6 +7,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
     private readonly driveID: string = "eurekaDrive";
     private started: boolean = false;
 
+    public serverConnector: ServerConnector = new ServerConnector(this);
+
     constructor(
         pid: number,
         parentPid: number,
@@ -36,7 +38,6 @@ class EurekaDriveProcess extends ThirdPartyProcess {
 
     async onStarted(): Promise<any> {
         const appPref = this.getAppPreference();
-        console.log("appPref:", appPref);
         if (!appPref) {
             this.userPreferences.update((v) => {
                 v.appPreferences[this.app.id] = {};
@@ -45,8 +46,6 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             });
         }
 
-        ServerConnector.loadToken(this);
-
         try {
             if (
                 !(await fs.mountDrive(
@@ -54,7 +53,7 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                     EurekaDrive,
                     undefined,
                     undefined,
-                    ServerConnector.loadToken(this),
+                    this.serverConnector,
                 ))
             ) {
                 await ErrorHandler.warn(
@@ -77,18 +76,28 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             util.join(workingDirectory, "../icon.png"),
         );
 
-        daemon.getShell()?.trayHost?.createTrayIcon(
-            this.pid,
-            this.app.id.concat("Tray"),
-            {
-                icon: trayIcon ?? "DriveIcon",
-                popup: {
-                    width: 200,
-                    height: 265,
+        const trayIconCreated = await daemon
+            .getShell()
+            ?.trayHost?.createTrayIcon(
+                this.pid,
+                this.app.id.concat("Tray"),
+                {
+                    icon: trayIcon ?? "DriveIcon",
+                    popup: {
+                        width: 200,
+                        height: 265,
+                    },
                 },
-            },
-            TrayIcon,
-        );
+                TrayIcon,
+            );
+        if (!trayIconCreated) {
+            await ErrorHandler.error(
+                `EurekaDrive couldn't create the tray icon.
+                If this issue persists, update or contact the developer.`,
+            );
+            await this.killSelf();
+            return false;
+        }
 
         await this.loadCSS("css/style.css");
 

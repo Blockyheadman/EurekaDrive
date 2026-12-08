@@ -16,7 +16,7 @@ class Util {
         }
 
         const pathParts = path.split("/");
-        if (pathParts.length === 1) return pathParts[0];
+        if (pathParts.length === 1) return "";
         pathParts.pop();
 
         return pathParts.join("/");
@@ -39,13 +39,24 @@ class Util {
 
         const pathParts = path.split("/");
 
-        return pathParts[-1];
+        return pathParts[pathParts.length - 1];
+    }
+
+    static GetFileExtension(path: string) {
+        const pathParts = path.split(".");
+
+        if (pathParts.length <= 1) return "";
+
+        return pathParts[pathParts.length - 1];
     }
 
     static RemoveNoteExtension(path: string) {
         const pathParts = path.split(".");
 
-        return pathParts[0];
+        if (pathParts.length === 0) return "";
+        if (pathParts.length === 1) return path;
+
+        return pathParts[pathParts.length - 2];
     }
 }
 

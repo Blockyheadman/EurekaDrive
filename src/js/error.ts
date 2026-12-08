@@ -1,7 +1,4 @@
-// REMOVE ME!!!!
-function LoggedIn() {
-    return true;
-}
+import { type ServerConnector } from "./api.js";
 
 class ErrorHandler {
     static async warn(message: string, important: boolean = false) {
@@ -44,7 +41,10 @@ class ErrorHandler {
         );
     }
 
-    static globalErrorHandler(err: any) {
+    static async globalErrorHandler(
+        err: any,
+        serverConnector: ServerConnector,
+    ) {
         const axiosError = axios.isAxiosError(err) && (err as AxiosError);
 
         if (axiosError) {
@@ -55,7 +55,7 @@ class ErrorHandler {
             if (
                 data?.error?.startsWith("AuthorizationError") &&
                 data?.error?.includes("Invalid token") &&
-                LoggedIn()
+                (await serverConnector.loggedIn())
             ) {
                 setTimeout(async () => {
                     await MessageBox(

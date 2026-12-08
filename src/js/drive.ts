@@ -1,22 +1,41 @@
-import { ServerConnector } from "./api.js";
+import { type ServerConnector } from "./api.js";
+import { ErrorHandler } from "./error.js";
 import { Util } from "./util.js";
+
+const notLoggedInFileData = `
+In order to access your notes in Eureka, you need to log in first.
+Don't fret, it's real easy.
+
+If you've never made an account before, go ahead to the 'Create Account'
+button and it will take you to the website to do so. A popup will inform
+you more in case you need it.
+
+Click the tray icon and hit the 'Login' button if you haven't already.
+This will show an in-place login page. Type in your Eureka username and
+password into the boxes and login.
+
+Your username and password are NEVER stored during this process.
+
+Once you're logged in, refresh the drive contents and you'll have access
+to your bright ideas in no time!
+`;
 
 class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     override FIXED = true;
     override REMOVABLE = true;
-    override READONLY = true;
+    override READONLY = false;
     override IDENTIFIES_AS: string = "eureka";
     override FILESYSTEM_SHORT: string = "EFS";
     override FILESYSTEM_LONG: string = "EurekaDrive";
     public override label: string = "Eureka Notes";
 
-    private token?: string;
+    private serverConnector: ServerConnector;
 
     public override CAPABILITIES: Record<DriveCapabilities, boolean> = {
         readDir: true,
-        makeDir: false,
+        makeDir: true,
         readFile: true,
-        writeFile: false,
+        writeFile: true,
         copyItem: false,
         moveItem: false,
         deleteItem: false,
@@ -30,8 +49,50 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     constructor(uuid: string, letter: string, ...args: any[]) {
         super(uuid, letter);
 
-        console.log(args);
-        this.token = args[0];
+        this.serverConnector = args[0];
+    }
+
+    private createDriveNotLoggedInFileData() {
+        let arrayBuf = new Uint8Array(notLoggedInFileData.length);
+        for (let i = 0; i < notLoggedInFileData.length; i++) {
+            arrayBuf[i] = notLoggedInFileData.charCodeAt(i);
+        }
+
+        return arrayBuf;
+    }
+
+    private createDriveNotLoggedInData() {
+        this.READONLY = true;
+        const infoFileData = this.createDriveNotLoggedInFileData();
+
+        const infoFile: FileEntry = {
+            name: "Log in to Eureka.txt",
+            itemId: "login-to-eureka",
+            dateCreated: new Date(),
+            dateModified: new Date(),
+            mimeType: "text/plain",
+            size: infoFileData.length,
+        };
+
+        const data: DirectoryReadReturn = {
+            dirs: [],
+            files: [infoFile],
+            totalFolders: 0,
+            totalSize: infoFileData.length,
+            shortcuts: {},
+            totalFiles: 1,
+        };
+
+        return data;
+    }
+
+    async createDirectory(path: string): Promise<boolean> {
+        if (path.trim().length === 0) return false;
+        if (!path.startsWith("/")) path = "/" + path;
+
+        console.log(path);
+
+        return await this.serverConnector.createFolder(path);
     }
 
     async readDir(path: string): Promise<DirectoryReadReturn | undefined> {
@@ -44,17 +105,11 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             totalSize: 0,
         };
 
-        const apiResult = await ServerConnector.readFolderByPath(
-            path,
-            this.token,
-        );
-
-        if (!apiResult) {
-            return undefined;
-        }
+        const apiResult = await this.serverConnector.readFolderByPath(path);
+        if (!apiResult) return this.createDriveNotLoggedInData();
+        this.READONLY = false;
 
         const dirs: FolderEntry[] = apiResult.folders.map((val) => {
-            console.log("folderEntry:", val);
             const dir: FolderEntry = {
                 name: val.name,
                 dateCreated: new Date(),
@@ -65,7 +120,7 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         });
 
         const files: FileEntry[] = apiResult.notes.map((val) => {
-            console.log("fileEntry:", val);
+            result.totalSize += val.size;
             const file: FileEntry = {
                 name: val.name + ".txt",
                 dateCreated: new Date(val.createdAt),
@@ -79,23 +134,124 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
 
         result.dirs = dirs;
         result.files = files;
+        result.totalFolders = dirs.length;
+        result.totalFiles = files.length;
 
         return result;
+    }
+
+    async writeFile(
+        path: string,
+        data: Blob,
+        onProgress?: FilesystemProgressCallback,
+    ): Promise<boolean> {
+        const directory = Util.GetParentDirectory(path);
+        const fileName = Util.GetNoteName(path);
+        const fileNameNoExt = Util.RemoveNoteExtension(fileName);
+        const extension = Util.GetFileExtension(fileName);
+
+        let filesystemProg: FilesystemProgress = {
+            type: "percentage",
+            max: 1,
+            value: 0,
+            what: "Writing a note..",
+        };
+
+        if (fileName.endsWith(".")) {
+            ErrorHandler.error(
+                `Incorrect file name "${fileName}". Extension must be '.txt' or empty.`,
+            );
+            return false;
+        }
+
+        if (
+            extension.toLowerCase() !== "txt" &&
+            extension.toLowerCase() !== "md" &&
+            extension.length !== 0
+        ) {
+            ErrorHandler.error(
+                `Incorrect file name "${fileName}". Extension must be '.txt' or empty.`,
+            );
+            return false;
+        }
+
+        const folderSearch =
+            await this.serverConnector.readFolderByPath(directory);
+        if (!folderSearch) return false;
+
+        const note = folderSearch.notes.find((val) => {
+            const name = val.name;
+            const result = name === fileNameNoExt;
+            console.log(`"${name}" === "${fileNameNoExt}"`);
+            return result;
+        });
+
+        onProgress?.(filesystemProg);
+
+        if (note) {
+            await MessageBox(
+                {
+                    title: "Note Name Conflict",
+                    message: `The note name "${fileNameNoExt}" is conflicting with an existing note.
+Do you wish to overwrite the existing note?`,
+                    buttons: [
+                        { caption: "No", suggested: true, action: () => {} },
+                        {
+                            caption: "Yes",
+                            action: async () => {
+                                const text = await data.text();
+
+                                const apiResult =
+                                    await this.serverConnector.writeNote(
+                                        note._id,
+                                        text,
+                                    );
+
+                                if (!apiResult) return;
+
+                                filesystemProg.value = 1;
+                                onProgress?.(filesystemProg);
+                            },
+                        },
+                    ],
+                    image: "WarningIcon",
+                    sound: "arcos.dialog.warning",
+                },
+                daemon.getShell()?.pid ?? daemon.pid,
+                true,
+            );
+        } else {
+            console.log("making new note..");
+            const text = await data.text();
+
+            let folderId: string | undefined = undefined;
+            if (directory.length > 0) {
+                folderId = folderSearch.folderId;
+                console.log("folderId:", folderId);
+            }
+
+            const note = await this.serverConnector.createNote(
+                fileNameNoExt,
+                text,
+                folderId,
+            );
+            if (!note) return false;
+
+            filesystemProg.value = 1;
+            onProgress?.(filesystemProg);
+        }
+
+        return true;
     }
 
     async readFile(
         path: string,
         onProgress?: FilesystemProgressCallback,
     ): Promise<ArrayBuffer | undefined> {
-        console.log("readFile:", path);
-        console.log("readFile:", Util.GetParentDirectory(path));
-
-        const folderSearch = await ServerConnector.readFolderByPath(
+        const folderSearch = await this.serverConnector.readFolderByPath(
             Util.GetParentDirectory(path),
-            this.token,
         );
-        if (!folderSearch) return;
-        console.log("apiResult:", folderSearch);
+        if (!folderSearch) return this.createDriveNotLoggedInFileData().buffer;
 
         const note = folderSearch.notes.find((val) => {
             const name = val.name;
@@ -104,22 +260,19 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             return result;
         });
         if (!note) return;
-        console.log("note:", note);
 
-        const apiResult = await ServerConnector.readNote(note._id, this.token);
-        if (!apiResult) return;
-
-        console.log(apiResult);
+        const apiResult = await this.serverConnector.readNote(note._id);
+        if (!apiResult) return this.createDriveNotLoggedInFileData().buffer;
+        this.READONLY = false;
 
         let arrayBuf = new Uint8Array(apiResult.data.length);
         for (let i = 0; i < apiResult.data.length; i++) {
-            if (onProgress)
-                onProgress({
-                    type: "size",
-                    max: apiResult.data.length,
-                    value: i,
-                    what: apiResult.name,
-                });
+            onProgress?.({
+                type: "size",
+                max: apiResult.data.length,
+                value: i,
+                what: apiResult.name,
+            });
             arrayBuf[i] = apiResult.data.charCodeAt(i);
         }
 
