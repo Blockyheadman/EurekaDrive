@@ -9,23 +9,109 @@ const LoadHTMLFailed =
     "<p>Uh oh.. The content failed to load. Contact the Developer (Blockyheadman) :p</p>";
 
 class TrayIcon extends TrayIconProcess {
+    private token?: string;
+
     constructor(handler: any, pid: number, parentPid: number, data: any) {
         super(handler, pid, parentPid, data);
     }
 
     async renderPopup(popup: HTMLDivElement, target: EurekaDriveProcess) {
+        this.token = ServerConnector.loadToken(target);
         popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
         await this.setupBaseInteractions(popup, target);
+    }
+
+    private async hideLogin(popup: HTMLDivElement) {
+        const centerContainer =
+            popup.querySelector<HTMLDivElement>("div.center-content");
+        if (!centerContainer) return false;
+
+        const loggedInText =
+            centerContainer.querySelector<HTMLParagraphElement>(
+                "p#trayLoggedInTxt",
+            );
+        if (!loggedInText) return false;
+
+        const createAccountButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayCreateAccount",
+            );
+
+        const loginButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogin",
+            );
+
+        const logoutButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogout",
+            );
+
+        const userInfo = await ServerConnector.getUserInfo(this.token);
+        console.log(userInfo);
+
+        if (userInfo) {
+            loggedInText.innerText = `Logged in as "${userInfo.username}"`;
+
+            createAccountButton?.classList.add("hidden");
+            loginButton?.classList.add("hidden");
+            loggedInText.classList.remove("hidden");
+            logoutButton?.classList.remove("hidden");
+        }
+        return true;
+    }
+
+    private async showLogin(popup: HTMLDivElement) {
+        const centerContainer =
+            popup.querySelector<HTMLDivElement>("div.center-content");
+        if (!centerContainer) return false;
+
+        const loggedInText =
+            centerContainer.querySelector<HTMLParagraphElement>(
+                "p#trayLoggedInTxt",
+            );
+        if (!loggedInText) return false;
+
+        const createAccountButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayCreateAccount",
+            );
+
+        const loginButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogin",
+            );
+
+        const logoutButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogout",
+            );
+
+        createAccountButton?.classList.remove("hidden");
+        loginButton?.classList.remove("hidden");
+        loggedInText.classList.add("hidden");
+        logoutButton?.classList.add("hidden");
+        return true;
     }
 
     private async setupBaseInteractions(
         popup: HTMLDivElement,
         target: EurekaDriveProcess,
     ) {
-        const centerContainer = popup.querySelector("div.center-content");
+        const centerContainer =
+            popup.querySelector<HTMLDivElement>("div.center-content");
         if (!centerContainer) return false;
 
-        const aboutButton = centerContainer.querySelector("button#trayAbout");
+        const loggedInText =
+            centerContainer.querySelector<HTMLParagraphElement>(
+                "p#trayLoggedInTxt",
+            );
+        if (!loggedInText) return false;
+
+        const aboutButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayAbout",
+            );
         if (aboutButton) {
             aboutButton.addEventListener("click", async () => {
                 await MessageBox(
@@ -52,7 +138,10 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        const credsButton = centerContainer.querySelector("button#trayCreds");
+        const credsButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayCreds",
+            );
         if (credsButton) {
             credsButton.addEventListener("click", async () => {
                 await MessageBox(
@@ -94,9 +183,10 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        const createAccountButton = centerContainer.querySelector(
-            "button#trayCreateAccount",
-        );
+        const createAccountButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayCreateAccount",
+            );
         if (createAccountButton) {
             createAccountButton.addEventListener("click", async () => {
                 await MessageBox(
@@ -131,7 +221,10 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        const loginButton = centerContainer.querySelector("button#trayLogin");
+        const loginButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogin",
+            );
         if (loginButton) {
             loginButton.addEventListener("click", async () => {
                 popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
@@ -141,7 +234,24 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        const quitButton = centerContainer.querySelector("button#trayQuit");
+        const logoutButton =
+            centerContainer.querySelector<HTMLButtonElement>(
+                "button#trayLogout",
+            );
+        if (logoutButton) {
+            logoutButton.addEventListener("click", async () => {
+                if (await ServerConnector.logout(this.token)) {
+                    await this.showLogin(popup);
+                }
+            });
+        }
+
+        if (!!target.getAppPreference("token")) {
+            this.hideLogin(popup);
+        }
+
+        const quitButton =
+            centerContainer.querySelector<HTMLButtonElement>("button#trayQuit");
         if (quitButton) {
             quitButton.addEventListener("click", () => {
                 target.killSelf();
@@ -194,6 +304,13 @@ class TrayIcon extends TrayIconProcess {
                     errorText.classList.remove("error-text");
                     errorText.classList.add("success-text");
                     errorText.classList.remove("hidden");
+
+                    target.updateAppPreference("token", result);
+
+                    popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                    if (!(await this.setupBaseInteractions(popup, target))) {
+                        popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                    }
                 }
             });
         }

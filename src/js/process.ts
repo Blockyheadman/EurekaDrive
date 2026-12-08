@@ -18,9 +18,45 @@ class EurekaDriveProcess extends ThirdPartyProcess {
         super(pid, parentPid, app, operationId, workingDirectory);
     }
 
+    public getAppPreference(key?: string) {
+        if (key) {
+            return this.userPreferences().appPreferences[this.app.id][key];
+        } else {
+            return this.userPreferences().appPreferences[this.app.id];
+        }
+    }
+
+    public updateAppPreference(key: string, value: any) {
+        this.userPreferences.update((v) => {
+            v.appPreferences[this.app.id][key] = value;
+
+            return v; // <- DO NOT FORGET TO RETURN!!!!
+        });
+    }
+
     async onStarted(): Promise<any> {
+        const appPref = this.getAppPreference();
+        console.log("appPref:", appPref);
+        if (!appPref) {
+            this.userPreferences.update((v) => {
+                v.appPreferences[this.app.id] = {};
+
+                return v; // <- DO NOT FORGET TO RETURN!!!!
+            });
+        }
+
+        ServerConnector.loadToken(this);
+
         try {
-            if (!(await fs.mountDrive(this.driveID, EurekaDrive))) {
+            if (
+                !(await fs.mountDrive(
+                    this.driveID,
+                    EurekaDrive,
+                    undefined,
+                    undefined,
+                    ServerConnector.loadToken(this),
+                ))
+            ) {
                 await ErrorHandler.warn(
                     `EurekaDrive couldn't mount the drive.
                     The drive is likely already mounted.`,
