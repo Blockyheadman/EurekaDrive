@@ -1,0 +1,193 @@
+import { ErrorHandler } from "./error.js";
+import EurekaDriveProcess from "./process.js";
+
+const TrayHTML = await loadHtml("../tray.html");
+const LoginHTML = await loadHtml("../login.html");
+
+const LoadHTMLFailed =
+    "<p>Uh oh.. The content failed to load. Contact the Developer (Blockyheadman) :p</p>";
+
+class TrayIcon extends TrayIconProcess {
+    constructor(handler: any, pid: number, parentPid: number, data: any) {
+        super(handler, pid, parentPid, data);
+    }
+
+    async renderPopup(popup: HTMLDivElement, target: EurekaDriveProcess) {
+        popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+        await this.setupBaseInteractions(popup, target);
+    }
+
+    private async setupBaseInteractions(
+        popup: HTMLDivElement,
+        target: EurekaDriveProcess,
+    ) {
+        const centerContainer = popup.querySelector("div.center-content");
+        if (!centerContainer) return;
+
+        const aboutButton = centerContainer.querySelector("button#trayAbout");
+        if (aboutButton) {
+            aboutButton.addEventListener("click", async () => {
+                await MessageBox(
+                    {
+                        title: "About",
+                        message: `This is a Eureka Notes drive for Sacruda!
+                        I thought it was about time this gets written since
+                        there's been some talk before about this kind of
+                        project being written, but it never got written..
+                        Until now!!`,
+                        buttons: [
+                            {
+                                caption: "Nice!",
+                                action: () => {},
+                                suggested: true,
+                            },
+                        ],
+                        image: "InfoIcon",
+                        sound: "arcos.dialog.info",
+                    },
+                    target.pid,
+                    true,
+                );
+            });
+        }
+
+        const credsButton = centerContainer.querySelector("button#trayCreds");
+        if (credsButton) {
+            credsButton.addEventListener("click", async () => {
+                await MessageBox(
+                    {
+                        title: "Credits",
+                        message: `The base project this is written for is by none other than
+                        Izaak Kuipers himself! Source code is out there for everyone to see!`,
+                        buttons: [
+                            {
+                                caption: "Take me there!",
+                                action: () => {
+                                    window.open(
+                                        "https://github.com/izkuipers/Eureka-Notes",
+                                        "_blank",
+                                    );
+                                },
+                            },
+                            {
+                                caption: "Show me the app!",
+                                action: () => {
+                                    window.open(
+                                        "https://eureka.izkuipers.nl/",
+                                        "_blank",
+                                    );
+                                },
+                            },
+                            {
+                                caption: "Okay!",
+                                action: () => {},
+                                suggested: true,
+                            },
+                        ],
+                        image: "InfoIcon",
+                        sound: "arcos.dialog.info",
+                    },
+                    target.pid,
+                    true,
+                );
+            });
+        }
+
+        const createAccountButton = centerContainer.querySelector(
+            "button#trayCreateAccount",
+        );
+        if (createAccountButton) {
+            createAccountButton.addEventListener("click", async () => {
+                await MessageBox(
+                    {
+                        title: "Before you go..",
+                        message: `EurekaDrive requires an account before continuing.
+                        If you've never made account there, you can go ahead and do so now.
+                        Simply just hit the 'Register' button, create an account, and head back to
+                        the tray here to login.`,
+                        buttons: [
+                            {
+                                caption: "Take me there!",
+                                suggested: true,
+                                action: () => {
+                                    window.open(
+                                        "https://eureka.izkuipers.nl/",
+                                        "_blank",
+                                    );
+                                },
+                            },
+                            {
+                                caption: "Take me back",
+                                action: () => {},
+                            },
+                        ],
+                        image: "InfoIcon",
+                        sound: "arcos.dialog.info",
+                    },
+                    target.pid,
+                    true,
+                );
+            });
+        }
+
+        const loginButton = centerContainer.querySelector("button#trayLogin");
+        if (loginButton) {
+            loginButton.addEventListener("click", async () => {
+                popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                this.setupLoginInteractions(popup, target);
+            });
+        }
+
+        const quitButton = centerContainer.querySelector("button#trayQuit");
+        if (quitButton) {
+            quitButton.addEventListener("click", () => {
+                target.killSelf();
+            });
+        }
+    }
+
+    private async setupLoginInteractions(
+        popup: HTMLDivElement,
+        target: EurekaDriveProcess,
+    ) {
+        const centerContainer = popup.querySelector("div.center-content");
+        if (!centerContainer) return;
+
+        const loginButton = centerContainer.querySelector(
+            "button#trayTryLogin",
+        );
+        if (loginButton) {
+            loginButton.addEventListener("click", async () => {
+                await MessageBox(
+                    {
+                        title: "Not Implemented!",
+                        message: `Try again later loser :p`,
+                        buttons: [
+                            {
+                                caption: "Okay..",
+                                action: () => {},
+                                suggested: true,
+                            },
+                        ],
+                        image: "InfoIcon",
+                        sound: "arcos.dialog.info",
+                    },
+                    target.pid,
+                    true,
+                );
+            });
+        }
+
+        const cancelButton = centerContainer.querySelector(
+            "button#trayLoginCancel",
+        );
+        if (cancelButton) {
+            cancelButton.addEventListener("click", async () => {
+                popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                this.setupBaseInteractions(popup, target);
+            });
+        }
+    }
+}
+
+export { TrayIcon };

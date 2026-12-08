@@ -1,0 +1,36 @@
+/* Scope CSS of your app by prefixing selectors with the app ID: */
+div.popup#blockyheadman_eurekaDriveTray {
+    padding: 8px;
+
+    div.center-content {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-content: center;
+    }
+
+    div.fill-space {
+        height: 100%;
+    }
+
+    div.side-by-side {
+        display: flex;
+        flex-direction: row;
+        gap: 4px;
+
+        * {
+            flex: 1;
+        }
+    }
+
+    .center-text {
+        text-align: center;
+    }
+
+    div.field {
+        input {
+            max-width: 100%;
+        }
+    }
+}

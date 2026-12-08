@@ -1,0 +1,42 @@
+{
+    "metadata": {
+        "name": "EurekaDrive",
+        "version": "1.0.0",
+        "author": "Blockyheadman",
+        "icon": "@local:icon.png"
+    },
+    "position": {
+        "centered": true,
+        "x": 0,
+        "y": 0
+    },
+    "size": {
+        "w": 300,
+        "h": 300
+    },
+    "minSize": {
+        "w": 300,
+        "h": 300
+    },
+    "maxSize": {
+        "w": 300,
+        "h": 300
+    },
+    "state": {
+        "minimized": false,
+        "maximized": false,
+        "headless": false,
+        "resizable": true,
+        "fullscreen": false
+    },
+    "controls": {
+        "minimize": true,
+        "maximize": false,
+        "close": true
+    },
+    "glass": false,
+    "hidden": false,
+    "core": false,
+    "entrypoint": "js/process.js",
+    "id": "blockyheadman_eurekaDrive"
+}
