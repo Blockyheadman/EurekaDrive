@@ -26,7 +26,7 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     override FIXED = true;
     override REMOVABLE = true;
     override READONLY = true;
-    override IDENTIFIES_AS: string = "share";
+    override IDENTIFIES_AS: string = "generic";
     override FILESYSTEM_SHORT: string = "EFS";
     override FILESYSTEM_LONG: string = "EurekaDrive";
     public override label: string = "Eureka Notes";
