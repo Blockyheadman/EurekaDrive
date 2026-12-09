@@ -49,11 +49,16 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         quota: false,
     };
 
-    constructor(uuid: string, letter: string, ...args: any[]) {
+    constructor(
+        uuid: string,
+        letter: string,
+        serverConnector: ServerConnector,
+        proc: EurekaDriveProcess,
+    ) {
         super(uuid, letter);
 
-        this.serverConnector = args[0];
-        this.app = args[1];
+        this.serverConnector = serverConnector;
+        this.app = proc;
 
         const readonlyMode: boolean | undefined =
             this.app.getAppPreference("readonlyMode");
