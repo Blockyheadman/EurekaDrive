@@ -63,17 +63,28 @@ class TrayIcon extends TrayIconProcess {
             );
         if (!logoutButton) return false;
 
+        const loadingSpinner =
+            centerContainer.querySelector<HTMLDivElement>("div#traySpinner");
+        if (!loadingSpinner) return false;
+
+        // hide elements until further notice
+        loadingSpinner.classList.remove("hidden");
+        createAccountButton.classList.add("hidden");
+        loginButton.classList.add("hidden");
+
         const userInfo = await this.serverConnector.getUserInfo();
 
         if (userInfo) {
             loggedInText.innerText = `Logged in as "${userInfo.username}"`;
-
-            createAccountButton.classList.add("hidden");
-            loginButton.classList.add("hidden");
             loggedInText.classList.remove("hidden");
             settingsButton.classList.remove("hidden");
             logoutButton.classList.remove("hidden");
+
+            loadingSpinner.classList.add("hidden");
+        } else {
+            return this.showLogin(popup);
         }
+
         return true;
     }
 
@@ -120,6 +131,10 @@ class TrayIcon extends TrayIconProcess {
         popup: HTMLDivElement,
         target: EurekaDriveProcess,
     ) {
+        if (!!target.getAppPreference("token")) {
+            this.hideLogin(popup);
+        }
+
         const centerContainer =
             popup.querySelector<HTMLDivElement>("div.center-content");
         if (!centerContainer) return false;
@@ -290,10 +305,6 @@ class TrayIcon extends TrayIconProcess {
                     await this.showLogin(popup);
                 }
             });
-        }
-
-        if (!!target.getAppPreference("token")) {
-            this.hideLogin(popup);
         }
 
         const quitButton =

@@ -10,6 +10,14 @@ div.popup#blockyheadman_eurekaDriveTray {
         overflow-x: auto;
     }
 
+    div.center-align {
+        align-self: center;
+    }
+
+    div.center-justify {
+        justify-self: center;
+    }
+
     div.center-content {
         height: 100%;
         display: flex;
