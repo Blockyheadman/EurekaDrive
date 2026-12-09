@@ -1,3 +1,4 @@
+import type { ExistingEurekaFolder, PartialEurekaNote } from "../types/app.js";
 import { type ServerConnector } from "./api.js";
 import { ErrorHandler } from "./error.js";
 import { Util } from "./util.js";
@@ -38,7 +39,7 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         writeFile: true,
         copyItem: false,
         moveItem: false,
-        deleteItem: false,
+        deleteItem: true,
         tree: false,
         direct: false,
         bulk: false,
@@ -51,6 +52,8 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
 
         this.serverConnector = args[0];
     }
+
+    // #region Helpers
 
     private createDriveNotLoggedInFileData() {
         let arrayBuf = new Uint8Array(notLoggedInFileData.length);
@@ -85,6 +88,18 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
 
         return data;
     }
+
+    private async deleteFolder(folder: ExistingEurekaFolder): Promise<boolean> {
+        return await this.serverConnector.deleteFolder(folder._id);
+    }
+
+    private async deleteNote(note: PartialEurekaNote) {
+        return await this.serverConnector.deleteNote(note._id);
+    }
+
+    // #endregion Helpers
+
+    // #region FilesystemDrive functions
 
     async createDirectory(path: string): Promise<boolean> {
         if (path.trim().length === 0) return false;
@@ -192,7 +207,7 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
                     message: `The note name "${fileNameNoExt}" is conflicting with an existing note.
 Do you wish to overwrite the existing note?`,
                     buttons: [
-                        { caption: "No", suggested: true, action: () => {} },
+                        { caption: "No", action: () => {} },
                         {
                             caption: "Yes",
                             action: async () => {
@@ -273,6 +288,85 @@ Do you wish to overwrite the existing note?`,
 
         return arrayBuf.buffer;
     }
+
+    async deleteItem(path: string): Promise<boolean> {
+        const directory = Util.GetParentDirectory(path);
+        const fileName = Util.GetNoteName(path);
+        const fileNameNoExt = Util.RemoveNoteExtension(fileName);
+        const extension = Util.GetFileExtension(fileName);
+
+        const folderSearch =
+            await this.serverConnector.readFolderByPath(directory);
+        if (!folderSearch) return false;
+
+        console.log("path:", path);
+        console.log("directory:", directory);
+        console.log("fileName:", fileName);
+        console.log("fileNameNoExt:", fileNameNoExt);
+        console.log("extension:", extension);
+
+        const folder = folderSearch.folders.find((val) => {
+            const name = val.name;
+            const result = name === fileName;
+            return result;
+        });
+        const note = folderSearch.notes.find((val) => {
+            const name = val.name;
+            const result = name === fileNameNoExt;
+            return result;
+        });
+
+        console.log("folder:", folder);
+        console.log("note:", note);
+
+        // conflict
+        if (folder && note) {
+            await MessageBox(
+                {
+                    title: "Delete conflict",
+                    message: `Would you like to delete the folder
+                    "${folder.name}" or the note "${note.name}"`,
+                    buttons: [
+                        {
+                            caption: "Cancel",
+                            action: () => {},
+                        },
+                        {
+                            caption: "Delete folder",
+                            action: async () => {
+                                await this.deleteFolder(folder);
+                            },
+                        },
+                        {
+                            caption: "Delete note",
+                            action: async () => {
+                                await this.deleteNote(note);
+                            },
+                        },
+                    ],
+                    image: "WarningIcon",
+                    sound: "arcos.dialog.warning",
+                },
+                daemon.getShell()?.pid ?? daemon.pid,
+                true,
+            );
+        } else {
+            if (folder) {
+                return await this.deleteFolder(folder);
+            } else if (note) {
+                return await this.deleteNote(note);
+            } else {
+                //neither?? if there's a will, there's a way
+                ErrorHandler.error(
+                    "Somehow, some way, you managed to get this error. Nice job.",
+                );
+            }
+        }
+
+        return true;
+    }
+
+    // #endregion FilesystemDrive functions
 }
 
 export { EurekaDrive };

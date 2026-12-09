@@ -51,7 +51,7 @@ class ServerConnector {
         try {
             if (!token) throw new Error("Empty token");
 
-            const response = await this.axios!.get(`/auth/user/info`, {
+            const response = await this.axios.get(`/auth/user/info`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             if (response.status !== 200) throw "Token invalid";
@@ -91,7 +91,7 @@ class ServerConnector {
 
     async logout(token = this.getToken()) {
         try {
-            await this.axios!.post(
+            await this.axios.post(
                 `/auth/logout`,
                 {},
                 {
@@ -114,7 +114,7 @@ class ServerConnector {
 
     async createFolder(path: string, token = this.getToken()) {
         try {
-            const response = await this.axios!.post(
+            const response = await this.axios.post(
                 `/folders/create/${path}`,
                 {},
                 {
@@ -129,9 +129,11 @@ class ServerConnector {
         }
     }
 
-    async deleteFolder(id: string) {
+    async deleteFolder(id: string, token = this.getToken()) {
         try {
-            const response = await this.axios!.delete(`/folders/delete/${id}`);
+            const response = await this.axios.delete(`/folders/delete/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
 
             return response.status === 200;
         } catch (e) {
@@ -142,7 +144,7 @@ class ServerConnector {
 
     async readFolderByPath(path = "", token = this.getToken()) {
         try {
-            const response = await this.axios!.get(
+            const response = await this.axios.get(
                 path
                     ? `/folders/read/path/${path}`.replaceAll("//", "/")
                     : `/folders/read/path`,
@@ -172,7 +174,7 @@ class ServerConnector {
         token = this.getToken(),
     ) {
         try {
-            const response = await this.axios!.post(
+            const response = await this.axios.post(
                 `/notes`,
                 axios.toFormData({ name, data, folderId }),
                 { headers: { Authorization: `Bearer ${token}` } },
@@ -185,13 +187,26 @@ class ServerConnector {
         }
     }
 
+    async deleteNote(id: string, token = this.getToken()): Promise<boolean> {
+        try {
+            const response = await this.axios.delete(`/notes/delete/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            return response.status === 200;
+        } catch (e) {
+            ErrorHandler.globalErrorHandler(e, this);
+            return false;
+        }
+    }
+
     async writeNote(
         id: string,
         data: string,
         token = this.getToken(),
     ): Promise<boolean> {
         try {
-            const response = await this.axios!.put(
+            const response = await this.axios.put(
                 `/notes/write/${id}`,
                 axios.toFormData({ data }),
                 { headers: { Authorization: `Bearer ${token}` } },
@@ -209,7 +224,7 @@ class ServerConnector {
         token = this.getToken(),
     ): Promise<ExistingEurekaNote | undefined> {
         try {
-            const response = await this.axios!.get(`/notes/read/${id}`, {
+            const response = await this.axios.get(`/notes/read/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
 
