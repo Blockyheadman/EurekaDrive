@@ -1,8 +1,10 @@
 import type { ServerConnector } from "./api.js";
+import { ErrorHandler } from "./error.js";
 import type EurekaDriveProcess from "./process.js";
 
 const TrayHTML = await loadHtml("../tray.html");
 const LoginHTML = await loadHtml("../login.html");
+const SettingsHTML = await loadHtml("../settings.html");
 
 const LoadHTMLFailed =
     "<p>Uh oh.. The content failed to load. Contact the Developer (Blockyheadman) :p</p>";
@@ -21,7 +23,10 @@ class TrayIcon extends TrayIconProcess {
 
     async renderPopup(popup: HTMLDivElement, target: EurekaDriveProcess) {
         popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
-        await this.setupBaseInteractions(popup, target);
+        if (!(await this.setupBaseInteractions(popup, target))) {
+            ErrorHandler.error("Failed to load dashboard page. Killing app.");
+            await target.killSelf();
+        }
     }
 
     private async hideLogin(popup: HTMLDivElement) {
@@ -39,26 +44,35 @@ class TrayIcon extends TrayIconProcess {
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayCreateAccount",
             );
+        if (!createAccountButton) return false;
 
         const loginButton =
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayLogin",
             );
+        if (!loginButton) return false;
+
+        const settingsButton = centerContainer.querySelector<HTMLButtonElement>(
+            "button#traySettings",
+        );
+        if (!settingsButton) return false;
 
         const logoutButton =
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayLogout",
             );
+        if (!logoutButton) return false;
 
         const userInfo = await this.serverConnector.getUserInfo();
 
         if (userInfo) {
             loggedInText.innerText = `Logged in as "${userInfo.username}"`;
 
-            createAccountButton?.classList.add("hidden");
-            loginButton?.classList.add("hidden");
+            createAccountButton.classList.add("hidden");
+            loginButton.classList.add("hidden");
             loggedInText.classList.remove("hidden");
-            logoutButton?.classList.remove("hidden");
+            settingsButton.classList.remove("hidden");
+            logoutButton.classList.remove("hidden");
         }
         return true;
     }
@@ -84,6 +98,11 @@ class TrayIcon extends TrayIconProcess {
                 "button#trayLogin",
             );
 
+        const settingsButton = centerContainer.querySelector<HTMLButtonElement>(
+            "button#traySettings",
+        );
+        if (!settingsButton) return false;
+
         const logoutButton =
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayLogout",
@@ -92,6 +111,7 @@ class TrayIcon extends TrayIconProcess {
         createAccountButton?.classList.remove("hidden");
         loginButton?.classList.remove("hidden");
         loggedInText.classList.add("hidden");
+        settingsButton.classList.add("hidden");
         logoutButton?.classList.add("hidden");
         return true;
     }
@@ -232,6 +252,30 @@ class TrayIcon extends TrayIconProcess {
                 popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
                 if (!(await this.setupLoginInteractions(popup, target))) {
                     popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                    if (!(await this.setupBaseInteractions(popup, target))) {
+                        ErrorHandler.error(
+                            "Failed to re-load dashboard page. Killing app.",
+                        );
+                        await target.killSelf();
+                    }
+                }
+            });
+        }
+
+        const settingsButton = centerContainer.querySelector<HTMLButtonElement>(
+            "button#traySettings",
+        );
+        if (settingsButton) {
+            settingsButton.addEventListener("click", async () => {
+                popup.innerHTML = SettingsHTML ?? LoadHTMLFailed;
+                if (!(await this.setupSettingsInteractions(popup, target))) {
+                    popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                    if (!(await this.setupBaseInteractions(popup, target))) {
+                        ErrorHandler.error(
+                            "Failed to re-load dashboard page. Killing app.",
+                        );
+                        await target.killSelf();
+                    }
                 }
             });
         }
@@ -292,66 +336,136 @@ class TrayIcon extends TrayIconProcess {
         const loginButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#trayTryLogin",
         );
-        if (loginButton) {
-            loginButton.addEventListener("click", async () => {
-                const result = await this.serverConnector.login(
-                    usernameInput.value,
-                    passwordInput.value,
+        if (!loginButton) return false;
+        loginButton.addEventListener("click", async () => {
+            const result = await this.serverConnector.login(
+                usernameInput.value,
+                passwordInput.value,
+            );
+            passwordInput.value = "";
+
+            if (typeof result !== "string") {
+                errorText.innerText = `${result.text}`;
+
+                errorText.classList.remove("success-text");
+                errorText.classList.add("error-text");
+                errorText.classList.remove("hidden");
+                return;
+            } else {
+                errorText.innerText = `Login Successful!`;
+
+                errorText.classList.remove("error-text");
+                errorText.classList.add("success-text");
+                errorText.classList.remove("hidden");
+
+                const image = await fs.direct(
+                    util.join(workingDirectory, "..", "icon.png"),
                 );
-                passwordInput.value = "";
+                const elevated = await daemon.elevation?.manuallyElevate({
+                    what: "EurekaDrive needs your permission to save a token to AppPreferences",
+                    image: image ?? "DriveIcon",
+                    title: target.name,
+                    description: "by Blockyheadman",
+                    level: 1,
+                });
 
-                if (typeof result !== "string") {
-                    errorText.innerText = `${result.text}`;
+                if (elevated) {
+                    target.updateAppPreference("username", usernameInput.value);
+                    target.updateAppPreference("token", result);
+                }
 
-                    errorText.classList.remove("success-text");
-                    errorText.classList.add("error-text");
-                    errorText.classList.remove("hidden");
-                    return;
-                } else {
-                    errorText.innerText = `Login Successful!`;
-
-                    errorText.classList.remove("error-text");
-                    errorText.classList.add("success-text");
-                    errorText.classList.remove("hidden");
-
-                    const image = await fs.direct(
-                        util.join(workingDirectory, "..", "icon.png"),
-                    );
-                    const elevated = await daemon.elevation?.manuallyElevate({
-                        what: "EurekaDrive needs your permission to save a token to AppPreferences",
-                        image: image ?? "DriveIcon",
-                        title: target.name,
-                        description: "by Blockyheadman",
-                        level: 1,
-                    });
-
-                    if (elevated) {
-                        target.updateAppPreference(
-                            "username",
-                            usernameInput.value,
+                popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+                if (!(await this.setupBaseInteractions(popup, target))) {
+                    popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                    if (!(await this.setupLoginInteractions(popup, target))) {
+                        ErrorHandler.error(
+                            "Failed to re-load login page. Killing app.",
                         );
-                        target.updateAppPreference("token", result);
-                    }
-
-                    popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
-                    if (!(await this.setupBaseInteractions(popup, target))) {
-                        popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                        await target.killSelf();
                     }
                 }
-            });
-        }
+            }
+        });
 
         const cancelButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#trayLoginCancel",
         );
-        if (cancelButton) {
-            cancelButton.addEventListener("click", async () => {
-                popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
-                if (!(await this.setupBaseInteractions(popup, target))) {
-                    popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+        if (!cancelButton) return false;
+        cancelButton.addEventListener("click", async () => {
+            popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+            if (!(await this.setupBaseInteractions(popup, target))) {
+                popup.innerHTML = LoginHTML ?? LoadHTMLFailed;
+                if (!(await this.setupLoginInteractions(popup, target))) {
+                    ErrorHandler.error(
+                        "Failed to re-load login page. Killing app.",
+                    );
+                    await target.killSelf();
                 }
-            });
-        }
+            }
+        });
+
+        return true;
+    }
+
+    private async setupSettingsInteractions(
+        popup: HTMLDivElement,
+        target: EurekaDriveProcess,
+    ) {
+        const centerContainer =
+            popup.querySelector<HTMLDivElement>("div.center-content");
+        if (!centerContainer) return false;
+
+        const backButton = centerContainer.querySelector<HTMLButtonElement>(
+            "button#traySettingsBack",
+        );
+        if (!backButton) return false;
+        backButton.addEventListener("click", async () => {
+            popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
+            if (!(await this.setupBaseInteractions(popup, target))) {
+                popup.innerHTML = SettingsHTML ?? LoadHTMLFailed;
+                if (!(await this.setupSettingsInteractions(popup, target))) {
+                    ErrorHandler.error(
+                        "Failed to re-load settings page. Killing app.",
+                    );
+                    await target.killSelf();
+                }
+            }
+        });
+
+        const showConcealedCheckbox =
+            centerContainer.querySelector<HTMLInputElement>(
+                "input#trayShowConcealed",
+            );
+        if (!showConcealedCheckbox) return false;
+
+        const showConcealed: boolean | undefined =
+            target.getAppPreference("showConcealed");
+        showConcealedCheckbox.checked = showConcealed ?? false;
+
+        showConcealedCheckbox.addEventListener("change", () => {
+            target.updateAppPreference(
+                "showConcealed",
+                showConcealedCheckbox.checked,
+            );
+        });
+
+        const readonlyModeCheckbox =
+            centerContainer.querySelector<HTMLInputElement>(
+                "input#trayReadonlyMode",
+            );
+        if (!readonlyModeCheckbox) return false;
+
+        const readonlyMode: boolean | undefined =
+            target.getAppPreference("readonlyMode");
+        readonlyModeCheckbox.checked = readonlyMode ?? true;
+
+        readonlyModeCheckbox.addEventListener("change", async () => {
+            target.updateAppPreference(
+                "readonlyMode",
+                readonlyModeCheckbox.checked,
+            );
+            await target.showRequiresRestart();
+        });
 
         return true;
     }

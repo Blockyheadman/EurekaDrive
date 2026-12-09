@@ -35,6 +35,36 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             return v; // <- DO NOT FORGET TO RETURN!!!!
         });
     }
+    public async showRequiresRestart() {
+        await MessageBox(
+            {
+                title: "Changes require a relaunch",
+                message: `EurekaDrive requires a relaunch in order to
+        apply the changes you've made.`,
+                buttons: [
+                    { caption: "Do it later", action: () => {} },
+                    {
+                        caption: "Relaunch now",
+                        suggested: true,
+                        action: async () => {
+                            await this.killSelf();
+                            try {
+                                const result = await daemon.spawn?.spawnApp(
+                                    this.app.id,
+                                    daemon.pid,
+                                );
+                            } catch (err) {
+                                console.error("couldn't respawn TPA:", err);
+                            }
+                        },
+                    },
+                ],
+                image: "WarningIcon",
+                sound: "arcos.dialog.warning",
+            },
+            this.pid,
+        );
+    }
 
     async onStarted(): Promise<any> {
         const appPref = this.getAppPreference();
@@ -54,6 +84,7 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                     undefined,
                     undefined,
                     this.serverConnector,
+                    this,
                 ))
             ) {
                 await ErrorHandler.warn(
@@ -122,6 +153,11 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                             caption: "Ok!",
                             suggested: true,
                             action: () => {
+                                this.updateAppPreference(
+                                    "showConcealed",
+                                    false,
+                                );
+                                this.updateAppPreference("readonlyMode", true);
                                 this.updateAppPreference("ranBefore", true);
                             },
                         },

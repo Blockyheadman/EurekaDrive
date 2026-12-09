@@ -99,7 +99,7 @@ class ServerConnector {
                 },
             );
 
-            this.app?.updateAppPreference("token", undefined);
+            this.app.updateAppPreference("token", undefined);
 
             return true;
         } catch (e) {

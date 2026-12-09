@@ -1,6 +1,7 @@
 import type { ExistingEurekaFolder, PartialEurekaNote } from "../types/app.js";
 import type { ServerConnector } from "./api.js";
 import { ErrorHandler } from "./error.js";
+import EurekaDriveProcess from "./process.js";
 import { Util } from "./util.js";
 
 const notLoggedInFileData = `
@@ -24,13 +25,14 @@ to your bright ideas in no time!
 class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     override FIXED = true;
     override REMOVABLE = true;
-    override READONLY = false;
+    override READONLY = true;
     override IDENTIFIES_AS: string = "eureka";
     override FILESYSTEM_SHORT: string = "EFS";
     override FILESYSTEM_LONG: string = "EurekaDrive";
     public override label: string = "Eureka Notes";
 
     private serverConnector: ServerConnector;
+    private app: EurekaDriveProcess;
 
     public override CAPABILITIES: Record<DriveCapabilities, boolean> = {
         readDir: true,
@@ -51,6 +53,11 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         super(uuid, letter);
 
         this.serverConnector = args[0];
+        this.app = args[1];
+
+        const readonlyMode: boolean | undefined =
+            this.app.getAppPreference("readonlyMode");
+        this.READONLY = readonlyMode ?? true;
     }
 
     // #region Helpers
@@ -65,7 +72,6 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     }
 
     private createDriveNotLoggedInData() {
-        this.READONLY = true;
         const infoFileData = this.createDriveNotLoggedInFileData();
 
         const infoFile: FileEntry = {
@@ -120,7 +126,9 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
 
         const apiResult = await this.serverConnector.readFolderByPath(path);
         if (!apiResult) return this.createDriveNotLoggedInData();
-        this.READONLY = false;
+
+        const showConcealed: boolean | undefined =
+            this.app.getAppPreference("showConcealed");
 
         const dirs: FolderEntry[] = apiResult.folders.map((val) => {
             const dir: FolderEntry = {
@@ -132,18 +140,24 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             return dir;
         });
 
-        const files: FileEntry[] = apiResult.notes.map((val) => {
-            result.totalSize += val.size;
-            const file: FileEntry = {
-                name: val.name + ".txt",
-                dateCreated: new Date(val.createdAt),
-                dateModified: new Date(val.updatedAt),
-                itemId: val._id,
-                size: val.size,
-                mimeType: "text/plain",
-            };
-            return file;
-        });
+        const files: FileEntry[] = apiResult.notes
+            .map((val) => {
+                result.totalSize += val.size;
+                const file: FileEntry = {
+                    name: val.name + ".txt",
+                    dateCreated: new Date(val.createdAt),
+                    dateModified: new Date(val.updatedAt),
+                    itemId: val._id,
+                    size: val.size,
+                    mimeType: "text/plain",
+                };
+                if (val.conceiled && !showConcealed) return;
+
+                return file;
+            })
+            .filter((val) => {
+                return val !== undefined;
+            });
 
         result.dirs = dirs;
         result.files = files;
@@ -273,7 +287,6 @@ Do you wish to overwrite the existing note?`,
 
         const apiResult = await this.serverConnector.readNote(note._id);
         if (!apiResult) return this.createDriveNotLoggedInFileData().buffer;
-        this.READONLY = false;
 
         let arrayBuf = new Uint8Array(apiResult.data.length);
         for (let i = 0; i < apiResult.data.length; i++) {
@@ -299,12 +312,6 @@ Do you wish to overwrite the existing note?`,
             await this.serverConnector.readFolderByPath(directory);
         if (!folderSearch) return false;
 
-        console.log("path:", path);
-        console.log("directory:", directory);
-        console.log("fileName:", fileName);
-        console.log("fileNameNoExt:", fileNameNoExt);
-        console.log("extension:", extension);
-
         const folder = folderSearch.folders.find((val) => {
             const name = val.name;
             const result = name === fileName;
@@ -315,9 +322,6 @@ Do you wish to overwrite the existing note?`,
             const result = name === fileNameNoExt;
             return result;
         });
-
-        console.log("folder:", folder);
-        console.log("note:", note);
 
         // conflict
         if (folder && note) {

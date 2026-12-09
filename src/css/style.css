@@ -2,6 +2,14 @@
 div.popup#blockyheadman_eurekaDriveTray {
     padding: 8px;
 
+    div.scrollable-v {
+        overflow-y: auto;
+    }
+
+    div.scrollable-h {
+        overflow-x: auto;
+    }
+
     div.center-content {
         height: 100%;
         display: flex;
@@ -40,6 +48,16 @@ div.popup#blockyheadman_eurekaDriveTray {
     div.field {
         input {
             max-width: 100%;
+        }
+    }
+
+    div.field:has(input[type="checkbox"]) {
+        display: flex;
+        justify-content: space-between;
+        padding-block: 4px;
+
+        input {
+            align-self: center;
         }
     }
 }
