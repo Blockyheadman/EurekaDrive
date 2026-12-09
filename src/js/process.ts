@@ -102,6 +102,36 @@ class EurekaDriveProcess extends ThirdPartyProcess {
         await this.loadCSS("css/style.css");
 
         this.started = true;
+
+        if (this.getAppPreference("ranBefore") === undefined) {
+            await MessageBox(
+                {
+                    title: "Welcome to EurekaDrive!",
+                    message: `It seems this is your first time launching EurekaDrive.
+            This TPA mounts and lets you access your Eureka notes within Sacruda!
+            Everything you'll need to do to setup or manage the drive is located
+            inside the tray icon.`,
+                    buttons: [
+                        {
+                            caption: "Nevermind..",
+                            action: () => {
+                                this.killSelf();
+                            },
+                        },
+                        {
+                            caption: "Ok!",
+                            suggested: true,
+                            action: () => {
+                                this.updateAppPreference("ranBefore", true);
+                            },
+                        },
+                    ],
+                },
+                this.pid,
+                true,
+            );
+        }
+
         return true;
     }
 
