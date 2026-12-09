@@ -1,13 +1,13 @@
 {
     "metadata": {
-        "name": "EurekaDrive",
+        "name": "EurekaDrive (Beta)",
         "description": "Adds a filesystem entry for your Eureka Notes account.",
         "author": "Blockyheadman",
-        "version": "1.0.0",
+        "version": "0.1.0",
         "installLocation": "U:/Applications/blockyheadman_eurekaDrive",
         "appId": "blockyheadman_eurekaDrive"
     },
-    "outFile": "blockyheadman_eurekaDrive.arc",
+    "outFile": "EurekaDrive (Beta).arc",
     "payloadDir": "src",
     "devPort": 3128,
     "noHotRelaunch": false
