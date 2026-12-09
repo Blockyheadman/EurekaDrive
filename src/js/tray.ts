@@ -79,7 +79,6 @@ class TrayIcon extends TrayIconProcess {
             loggedInText.classList.remove("hidden");
             settingsButton.classList.remove("hidden");
             logoutButton.classList.remove("hidden");
-
             loadingSpinner.classList.add("hidden");
         } else {
             return this.showLogin(popup);
@@ -103,11 +102,13 @@ class TrayIcon extends TrayIconProcess {
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayCreateAccount",
             );
+        if (!createAccountButton) return false;
 
         const loginButton =
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayLogin",
             );
+        if (!loginButton) return false;
 
         const settingsButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#traySettings",
@@ -118,12 +119,13 @@ class TrayIcon extends TrayIconProcess {
             centerContainer.querySelector<HTMLButtonElement>(
                 "button#trayLogout",
             );
+        if (!logoutButton) return false;
 
-        createAccountButton?.classList.remove("hidden");
-        loginButton?.classList.remove("hidden");
+        createAccountButton.classList.remove("hidden");
+        loginButton.classList.remove("hidden");
         loggedInText.classList.add("hidden");
         settingsButton.classList.add("hidden");
-        logoutButton?.classList.add("hidden");
+        logoutButton.classList.add("hidden");
         return true;
     }
 
@@ -131,10 +133,6 @@ class TrayIcon extends TrayIconProcess {
         popup: HTMLDivElement,
         target: EurekaDriveProcess,
     ) {
-        if (!!target.getAppPreference("token")) {
-            this.hideLogin(popup);
-        }
-
         const centerContainer =
             popup.querySelector<HTMLDivElement>("div.center-content");
         if (!centerContainer) return false;
@@ -313,6 +311,10 @@ class TrayIcon extends TrayIconProcess {
             quitButton.addEventListener("click", () => {
                 target.killSelf();
             });
+        }
+
+        if (!!target.getAppPreference("token")) {
+            return await this.hideLogin(popup);
         }
 
         return true;

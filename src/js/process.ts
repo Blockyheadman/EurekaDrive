@@ -76,6 +76,32 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             });
         }
 
+        const trayIcon = await fs.direct(
+            util.join(workingDirectory, "../icon.png"),
+        );
+        const trayIconCreated = await daemon
+            .getShell()
+            ?.trayHost?.createTrayIcon(
+                this.pid,
+                this.app.id.concat("Tray"),
+                {
+                    icon: trayIcon ?? "DriveIcon",
+                    popup: {
+                        width: 200,
+                        height: 265,
+                    },
+                },
+                TrayIcon,
+            );
+        if (!trayIconCreated) {
+            await ErrorHandler.error(
+                `EurekaDrive couldn't create the tray icon.
+                If this issue persists, update or contact the developer.`,
+            );
+            await this.killSelf();
+            return false;
+        }
+
         try {
             if (
                 !(await fs.mountDrive(
@@ -98,33 +124,6 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             await ErrorHandler.error(
                 `EurekaDrive couldn't mount the drive.
                 Error: ${e}`,
-            );
-            await this.killSelf();
-            return false;
-        }
-
-        const trayIcon = await fs.direct(
-            util.join(workingDirectory, "../icon.png"),
-        );
-
-        const trayIconCreated = await daemon
-            .getShell()
-            ?.trayHost?.createTrayIcon(
-                this.pid,
-                this.app.id.concat("Tray"),
-                {
-                    icon: trayIcon ?? "DriveIcon",
-                    popup: {
-                        width: 200,
-                        height: 265,
-                    },
-                },
-                TrayIcon,
-            );
-        if (!trayIconCreated) {
-            await ErrorHandler.error(
-                `EurekaDrive couldn't create the tray icon.
-                If this issue persists, update or contact the developer.`,
             );
             await this.killSelf();
             return false;
