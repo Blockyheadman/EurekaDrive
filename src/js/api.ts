@@ -1,11 +1,11 @@
-import {
+import type {
     AxiosErrorResponse,
     ExistingEurekaNote,
     ExistingEurekaUser,
     FolderRead,
 } from "../types/app.js";
+import type EurekaDriveProcess from "./process.js";
 import { ErrorHandler } from "./error.js";
-import EurekaDriveProcess from "./process.js";
 import { Util } from "./util.js";
 
 class ServerConnector {

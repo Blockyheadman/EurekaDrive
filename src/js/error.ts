@@ -1,4 +1,4 @@
-import { type ServerConnector } from "./api.js";
+import type { ServerConnector } from "./api.js";
 
 class ErrorHandler {
     static async warn(message: string, important: boolean = false) {

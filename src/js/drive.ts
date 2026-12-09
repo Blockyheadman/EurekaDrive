@@ -1,5 +1,5 @@
 import type { ExistingEurekaFolder, PartialEurekaNote } from "../types/app.js";
-import { type ServerConnector } from "./api.js";
+import type { ServerConnector } from "./api.js";
 import { ErrorHandler } from "./error.js";
 import { Util } from "./util.js";
 
@@ -364,6 +364,10 @@ Do you wish to overwrite the existing note?`,
         }
 
         return true;
+    }
+
+    async stat(path: string): Promise<FilesystemStat | undefined> {
+        return;
     }
 
     // #endregion FilesystemDrive functions

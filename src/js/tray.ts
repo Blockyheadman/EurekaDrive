@@ -1,5 +1,5 @@
-import { type ServerConnector } from "./api.js";
-import EurekaDriveProcess from "./process.js";
+import type { ServerConnector } from "./api.js";
+import type EurekaDriveProcess from "./process.js";
 
 const TrayHTML = await loadHtml("../tray.html");
 const LoginHTML = await loadHtml("../login.html");
