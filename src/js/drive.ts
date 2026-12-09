@@ -130,15 +130,22 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         const showConcealed: boolean | undefined =
             this.app.getAppPreference("showConcealed");
 
-        const dirs: FolderEntry[] = apiResult.folders.map((val) => {
-            const dir: FolderEntry = {
-                name: val.name,
-                dateCreated: new Date(),
-                dateModified: new Date(),
-                itemId: "eurekaFolder",
-            };
-            return dir;
-        });
+        const dirs: FolderEntry[] = apiResult.folders
+            .map((val) => {
+                const dir: FolderEntry = {
+                    name: val.name,
+                    dateCreated: new Date(),
+                    dateModified: new Date(),
+                    itemId: "eurekaFolder",
+                };
+
+                if (val.conceiled && !showConcealed) return;
+
+                return dir;
+            })
+            .filter((val) => {
+                return val !== undefined;
+            });
 
         const files: FileEntry[] = apiResult.notes
             .map((val) => {
