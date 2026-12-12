@@ -367,7 +367,7 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        if (typeof target.getAppPreference("token") === "string") {
+        if (this.serverConnector.getUserPrefToken() !== undefined) {
             return await this.hideLogin(popup);
         }
 

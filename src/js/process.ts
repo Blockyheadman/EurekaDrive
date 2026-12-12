@@ -72,8 +72,6 @@ class EurekaDriveProcess extends ThirdPartyProcess {
     }
 
     async onStarted(): Promise<any> {
-        if (!(await this.serverConnector.setup())) return false;
-
         const appPref = this.getAppPreference();
         if (!appPref) {
             this.userPreferences.update((v) => {
@@ -82,6 +80,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                 return v; // <- DO NOT FORGET TO RETURN!!!!
             });
         }
+
+        if (!(await this.serverConnector.setup())) return false;
 
         const trayIcon = await fs.direct(
             util.join(workingDirectory, "../icon.png"),

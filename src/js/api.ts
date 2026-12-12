@@ -34,7 +34,7 @@ class ServerConnector {
     public getUserPrefToken() {
         const token = this.app.getAppPreference("token");
 
-        if (!(typeof token === "string")) {
+        if (token === undefined || !(typeof token === "string")) {
             return;
         }
 
