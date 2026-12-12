@@ -14,40 +14,42 @@ class ServerConnector {
         baseURL: this.apiURL,
     });
     private app: EurekaDriveProcess;
+    private isReady: boolean = false;
+    private isLoggedIn: boolean = false;
 
     constructor(app: EurekaDriveProcess) {
         this.app = app;
     }
 
-    public getToken() {
+    public async setup(): Promise<boolean> {
+        const userInfo = await this.getUserInfo();
+        if (userInfo) {
+            this.isLoggedIn = true;
+        }
+
+        this.isReady = true;
+        return true;
+    }
+
+    public getUserPrefToken() {
         const token = this.app.getAppPreference("token");
 
         if (!(typeof token === "string")) {
             return;
         }
 
-        if (!this.getUserInfo(token)) {
-            console.error("invalid token! resetting");
-            this.app.updateAppPreference("token", undefined);
-            return;
-        }
-
         return token;
     }
 
-    public async loggedIn() {
-        const token = this.getToken();
-        if (!token) return false;
-
-        const userInfo = await this.getUserInfo(token);
-        if (!userInfo) return false;
-
-        return true;
+    public loggedIn() {
+        return this.isLoggedIn;
     }
 
     public async getUserInfo(
-        token = this.getToken(),
+        token = this.getUserPrefToken(),
     ): Promise<ExistingEurekaUser | undefined> {
+        if (!this.isReady) return;
+
         try {
             if (!token) throw new Error("Empty token");
 
@@ -69,6 +71,9 @@ class ServerConnector {
         username: string,
         password: string,
     ): Promise<string | AxiosErrorResponse> {
+        if (!this.isReady)
+            return { code: 400, text: `ServerConnector not setup yet.` };
+
         try {
             const response = await this.axios.post(
                 `/auth/login`,
@@ -82,6 +87,8 @@ class ServerConnector {
             if (!token)
                 return { code: response.status, text: response.statusText };
 
+            this.isLoggedIn = true;
+
             return response.data?.token as string;
         } catch (e) {
             ErrorHandler.globalErrorHandler(e, this);
@@ -89,8 +96,15 @@ class ServerConnector {
         }
     }
 
-    async logout(token = this.getToken()) {
+    async logout(token = this.getUserPrefToken()): Promise<boolean> {
+        if (!this.isReady) return false;
+
         try {
+            this.isLoggedIn = false;
+            this.app.updateAppPreference("token", undefined);
+
+            if (!token) throw new Error("Empty token");
+
             await this.axios.post(
                 `/auth/logout`,
                 {},
@@ -98,8 +112,6 @@ class ServerConnector {
                     headers: { Authorization: `Bearer ${token}` },
                 },
             );
-
-            this.app.updateAppPreference("token", undefined);
 
             return true;
         } catch (e) {
@@ -112,8 +124,15 @@ class ServerConnector {
 
     // #region FOLDER
 
-    async createFolder(path: string, token = this.getToken()) {
+    async createFolder(
+        path: string,
+        token = this.getUserPrefToken(),
+    ): Promise<boolean> {
+        if (!this.isReady) return false;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.post(
                 `/folders/create/${path}`,
                 {},
@@ -129,8 +148,15 @@ class ServerConnector {
         }
     }
 
-    async deleteFolder(id: string, token = this.getToken()) {
+    async deleteFolder(
+        id: string,
+        token = this.getUserPrefToken(),
+    ): Promise<boolean> {
+        if (!this.isReady) return false;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.delete(`/folders/delete/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
@@ -142,8 +168,15 @@ class ServerConnector {
         }
     }
 
-    async readFolderByPath(path = "", token = this.getToken()) {
+    async readFolderByPath(
+        path = "",
+        token = this.getUserPrefToken(),
+    ): Promise<FolderRead | undefined> {
+        if (!this.isReady) return;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.get(
                 path
                     ? `/folders/read/path/${path}`.replaceAll("//", "/")
@@ -171,9 +204,13 @@ class ServerConnector {
         name: string,
         data: string,
         folderId?: string,
-        token = this.getToken(),
-    ) {
+        token = this.getUserPrefToken(),
+    ): Promise<ExistingEurekaNote | undefined> {
+        if (!this.isReady) return;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.post(
                 `/notes`,
                 axios.toFormData({ name, data, folderId }),
@@ -187,8 +224,15 @@ class ServerConnector {
         }
     }
 
-    async deleteNote(id: string, token = this.getToken()): Promise<boolean> {
+    async deleteNote(
+        id: string,
+        token = this.getUserPrefToken(),
+    ): Promise<boolean> {
+        if (!this.isReady) return false;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.delete(`/notes/delete/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
@@ -203,9 +247,13 @@ class ServerConnector {
     async writeNote(
         id: string,
         data: string,
-        token = this.getToken(),
+        token = this.getUserPrefToken(),
     ): Promise<boolean> {
+        if (!this.isReady) return false;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.put(
                 `/notes/write/${id}`,
                 axios.toFormData({ data }),
@@ -221,9 +269,13 @@ class ServerConnector {
 
     async readNote(
         id: string,
-        token = this.getToken(),
+        token = this.getUserPrefToken(),
     ): Promise<ExistingEurekaNote | undefined> {
+        if (!this.isReady) return;
+
         try {
+            if (!token) throw new Error("Empty token");
+
             const response = await this.axios.get(`/notes/read/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });

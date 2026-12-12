@@ -32,7 +32,7 @@ class Util {
         return pathParts[pathParts.length - 1];
     }
 
-    static GetNoteName(path: string) {
+    static GetFileName(path: string) {
         if (!path.includes("/")) {
             return path;
         }

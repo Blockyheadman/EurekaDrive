@@ -24,7 +24,11 @@ class TrayIcon extends TrayIconProcess {
     async renderPopup(popup: HTMLDivElement, target: EurekaDriveProcess) {
         popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
         if (!(await this.setupBaseInteractions(popup, target))) {
-            ErrorHandler.error("Failed to load dashboard page. Killing app.");
+            ErrorHandler.error(
+                "Failed to load dashboard page. Killing app.",
+                false,
+                target.pid,
+            );
             await target.killSelf();
         }
     }
@@ -81,6 +85,19 @@ class TrayIcon extends TrayIconProcess {
             logoutButton.classList.remove("hidden");
             loadingSpinner.classList.add("hidden");
         } else {
+            const parentProc = handler.getProcess<EurekaDriveProcess>(
+                this.targetPid,
+            );
+            ErrorHandler.warn(
+                `Your Eureka token expired.
+                Please log in again to access your notes.`,
+                false,
+                parentProc?.pid,
+            );
+            if (parentProc) {
+                parentProc.updateAppPreference("token", undefined);
+            }
+
             return this.showLogin(popup);
         }
 
@@ -121,11 +138,16 @@ class TrayIcon extends TrayIconProcess {
             );
         if (!logoutButton) return false;
 
+        const loadingSpinner =
+            centerContainer.querySelector<HTMLDivElement>("div#traySpinner");
+        if (!loadingSpinner) return false;
+
         createAccountButton.classList.remove("hidden");
         loginButton.classList.remove("hidden");
         loggedInText.classList.add("hidden");
         settingsButton.classList.add("hidden");
         logoutButton.classList.add("hidden");
+        loadingSpinner.classList.add("hidden");
         return true;
     }
 
@@ -268,6 +290,8 @@ class TrayIcon extends TrayIconProcess {
                     if (!(await this.setupBaseInteractions(popup, target))) {
                         ErrorHandler.error(
                             "Failed to re-load dashboard page. Killing app.",
+                            false,
+                            target.pid,
                         );
                         await target.killSelf();
                     }
@@ -286,6 +310,8 @@ class TrayIcon extends TrayIconProcess {
                     if (!(await this.setupBaseInteractions(popup, target))) {
                         ErrorHandler.error(
                             "Failed to re-load dashboard page. Killing app.",
+                            false,
+                            target.pid,
                         );
                         await target.killSelf();
                     }
@@ -313,7 +339,7 @@ class TrayIcon extends TrayIconProcess {
             });
         }
 
-        if (!!target.getAppPreference("token")) {
+        if (typeof target.getAppPreference("token") === "string") {
             return await this.hideLogin(popup);
         }
 
@@ -393,6 +419,8 @@ class TrayIcon extends TrayIconProcess {
                     if (!(await this.setupLoginInteractions(popup, target))) {
                         ErrorHandler.error(
                             "Failed to re-load login page. Killing app.",
+                            false,
+                            target.pid,
                         );
                         await target.killSelf();
                     }
@@ -411,6 +439,8 @@ class TrayIcon extends TrayIconProcess {
                 if (!(await this.setupLoginInteractions(popup, target))) {
                     ErrorHandler.error(
                         "Failed to re-load login page. Killing app.",
+                        false,
+                        target.pid,
                     );
                     await target.killSelf();
                 }
@@ -439,6 +469,8 @@ class TrayIcon extends TrayIconProcess {
                 if (!(await this.setupSettingsInteractions(popup, target))) {
                     ErrorHandler.error(
                         "Failed to re-load settings page. Killing app.",
+                        false,
+                        target.pid,
                     );
                     await target.killSelf();
                 }

@@ -5,9 +5,8 @@ import { TrayIcon } from "./tray.js";
 
 class EurekaDriveProcess extends ThirdPartyProcess {
     private readonly driveID: string = "eurekaDrive";
+    readonly serverConnector: ServerConnector = new ServerConnector(this);
     private started: boolean = false;
-
-    public serverConnector: ServerConnector = new ServerConnector(this);
 
     constructor(
         pid: number,
@@ -67,6 +66,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
     }
 
     async onStarted(): Promise<any> {
+        if (!(await this.serverConnector.setup())) return false;
+
         const appPref = this.getAppPreference();
         if (!appPref) {
             this.userPreferences.update((v) => {
@@ -97,6 +98,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             await ErrorHandler.error(
                 `EurekaDrive couldn't create the tray icon.
                 If this issue persists, update or contact the developer.`,
+                false,
+                this.pid,
             );
             await this.killSelf();
             return false;
@@ -116,6 +119,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                 await ErrorHandler.warn(
                     `EurekaDrive couldn't mount the drive.
                     The drive is likely already mounted.`,
+                    false,
+                    this.pid,
                 );
                 await this.killSelf();
                 return false;
@@ -124,6 +129,8 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             await ErrorHandler.error(
                 `EurekaDrive couldn't mount the drive.
                 Error: ${e}`,
+                false,
+                this.pid,
             );
             await this.killSelf();
             return false;

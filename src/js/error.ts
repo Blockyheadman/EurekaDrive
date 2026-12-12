@@ -1,7 +1,11 @@
 import type { ServerConnector } from "./api.js";
 
 class ErrorHandler {
-    static async warn(message: string, important: boolean = false) {
+    static async warn(
+        message: string,
+        important: boolean = false,
+        parentPid?: number,
+    ) {
         await MessageBox(
             {
                 title: "Uh oh!",
@@ -16,12 +20,16 @@ class ErrorHandler {
                 image: "WarningIcon",
                 sound: "arcos.dialog.warning",
             },
-            daemon.pid,
+            parentPid ?? daemon.pid,
             important,
         );
     }
 
-    static async error(message: string, important: boolean = false) {
+    static async error(
+        message: string,
+        important: boolean = false,
+        parentPid?: number,
+    ) {
         await MessageBox(
             {
                 title: "Uh oh!",
@@ -36,7 +44,7 @@ class ErrorHandler {
                 image: "ErrorIcon",
                 sound: "arcos.dialog.error",
             },
-            daemon.pid,
+            parentPid ?? daemon.pid,
             important,
         );
     }
@@ -55,9 +63,11 @@ class ErrorHandler {
             if (
                 data?.error?.startsWith("AuthorizationError") &&
                 data?.error?.includes("Invalid token") &&
-                (await serverConnector.loggedIn())
+                serverConnector.loggedIn()
             ) {
                 setTimeout(async () => {
+                    await serverConnector.logout();
+
                     await MessageBox(
                         {
                             title: "Login expired",

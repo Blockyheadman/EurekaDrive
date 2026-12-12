@@ -1,7 +1,7 @@
+import type EurekaDriveProcess from "./process.js";
 import type { ExistingEurekaFolder, PartialEurekaNote } from "../types/app.js";
 import type { ServerConnector } from "./api.js";
 import { ErrorHandler } from "./error.js";
-import EurekaDriveProcess from "./process.js";
 import { Util } from "./util.js";
 
 const notLoggedInFileData = `
@@ -21,6 +21,8 @@ Your username and password are NEVER stored during this process.
 Once you're logged in, refresh the drive contents and you'll have access
 to your bright ideas in no time!
 `;
+
+const concealedLabel = " ‎[CONCEALED]‎";
 
 class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
     override FIXED = true;
@@ -136,15 +138,15 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             this.app.getAppPreference("showConcealed");
 
         const dirs: FolderEntry[] = apiResult.folders
-            .map((val) => {
+            .map((folder) => {
                 const dir: FolderEntry = {
-                    name: val.name,
-                    dateCreated: new Date(),
-                    dateModified: new Date(),
-                    itemId: "eurekaFolder",
+                    name: folder.name,
+                    dateCreated: new Date(folder.createdAt),
+                    dateModified: new Date(folder.modifiedAt),
+                    itemId: folder._id,
                 };
 
-                if (val.conceiled && !showConcealed) return;
+                if (folder.conceiled && !showConcealed) return;
 
                 return dir;
             })
@@ -153,17 +155,20 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             });
 
         const files: FileEntry[] = apiResult.notes
-            .map((val) => {
-                result.totalSize += val.size;
+            .map((note) => {
                 const file: FileEntry = {
-                    name: val.name + ".txt",
-                    dateCreated: new Date(val.createdAt),
-                    dateModified: new Date(val.updatedAt),
-                    itemId: val._id,
-                    size: val.size,
+                    name:
+                        note.name +
+                        (note.conceiled ? concealedLabel : "") +
+                        ".txt",
+                    dateCreated: new Date(note.createdAt),
+                    dateModified: new Date(note.updatedAt),
+                    itemId: note._id,
+                    size: note.size,
                     mimeType: "text/plain",
                 };
-                if (val.conceiled && !showConcealed) return;
+                if (note.conceiled && !showConcealed) return;
+                result.totalSize += note.size;
 
                 return file;
             })
@@ -185,9 +190,14 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         onProgress?: FilesystemProgressCallback,
     ): Promise<boolean> {
         const directory = Util.GetParentDirectory(path);
-        const fileName = Util.GetNoteName(path);
+        const fileNameRaw = Util.GetFileName(path);
+        const extension = Util.GetFileExtension(fileNameRaw);
+
+        const fileName = fileNameRaw.includes(concealedLabel)
+            ? fileNameRaw.split(concealedLabel).join("")
+            : fileNameRaw;
+
         const fileNameNoExt = Util.RemoveNoteExtension(fileName);
-        const extension = Util.GetFileExtension(fileName);
 
         let filesystemProg: FilesystemProgress = {
             type: "percentage",
@@ -199,6 +209,8 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         if (fileName.endsWith(".")) {
             ErrorHandler.error(
                 `Incorrect file name "${fileName}". Extension must be '.txt' or empty.`,
+                false,
+                this.app.pid,
             );
             return false;
         }
@@ -210,6 +222,8 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         ) {
             ErrorHandler.error(
                 `Incorrect file name "${fileName}". Extension must be '.txt' or empty.`,
+                false,
+                this.app.pid,
             );
             return false;
         }
@@ -229,9 +243,10 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         if (note) {
             await MessageBox(
                 {
-                    title: "Note Name Conflict",
-                    message: `The note name "${fileNameNoExt}" is conflicting with an existing note.
-Do you wish to overwrite the existing note?`,
+                    title: "Note conflict",
+                    message: `The note you're attempting to write to named
+                        "${fileNameNoExt}" is conflicting with an existing note.
+                        Do you wish to overwrite the existing note?`,
                     buttons: [
                         { caption: "No", action: () => {} },
                         {
@@ -291,7 +306,15 @@ Do you wish to overwrite the existing note?`,
 
         const note = folderSearch.notes.find((val) => {
             const name = val.name;
-            const noteName = Util.RemoveNoteExtension(Util.GetNoteName(path));
+            const noteNameClean = Util.RemoveNoteExtension(
+                Util.GetFileName(path),
+            );
+            const noteName = val.conceiled
+                ? noteNameClean.slice(0, -concealedLabel.length)
+                : noteNameClean;
+
+            console.log(`noteName: "${noteName}"`);
+
             const result = name === noteName;
             return result;
         });
@@ -316,9 +339,14 @@ Do you wish to overwrite the existing note?`,
 
     async deleteItem(path: string): Promise<boolean> {
         const directory = Util.GetParentDirectory(path);
-        const fileName = Util.GetNoteName(path);
+        const fileNameRaw = Util.GetFileName(path);
+        const extension = Util.GetFileExtension(fileNameRaw);
+
+        const fileName = fileNameRaw.includes(concealedLabel)
+            ? fileNameRaw.split(concealedLabel).join("")
+            : fileNameRaw;
+
         const fileNameNoExt = Util.RemoveNoteExtension(fileName);
-        const extension = Util.GetFileExtension(fileName);
 
         const folderSearch =
             await this.serverConnector.readFolderByPath(directory);
@@ -375,15 +403,13 @@ Do you wish to overwrite the existing note?`,
                 //neither?? if there's a will, there's a way
                 ErrorHandler.error(
                     "Somehow, some way, you managed to get this error. Nice job.",
+                    false,
+                    this.app.pid,
                 );
             }
         }
 
         return true;
-    }
-
-    async stat(path: string): Promise<FilesystemStat | undefined> {
-        return;
     }
 
     // #endregion FilesystemDrive functions
