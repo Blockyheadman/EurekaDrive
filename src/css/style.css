@@ -26,7 +26,11 @@ div.popup#blockyheadman_eurekaDriveTray {
         align-content: center;
     }
 
-    div.fill-space {
+    div.fill-space-w {
+        width: 100%;
+    }
+
+    div.fill-space-h {
         height: 100%;
     }
 
@@ -35,7 +39,7 @@ div.popup#blockyheadman_eurekaDriveTray {
         flex-direction: row;
         gap: 4px;
 
-        * {
+        &:not(.uneven-split) * {
             flex: 1;
         }
     }
@@ -49,8 +53,21 @@ div.popup#blockyheadman_eurekaDriveTray {
         display: none;
     }
 
+    .start-text {
+        text-align: start;
+    }
+
     .center-text {
         text-align: center;
+    }
+
+    .end-text {
+        text-align: end;
+    }
+
+    div.header {
+        max-width: max-content;
+        align-self: center;
     }
 
     div.field {

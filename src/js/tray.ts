@@ -79,7 +79,7 @@ class TrayIcon extends TrayIconProcess {
         const userInfo = await this.serverConnector.getUserInfo();
 
         if (userInfo) {
-            loggedInText.innerText = `Logged in as "${userInfo.username}"`;
+            loggedInText.innerText = `Logged in as\n"${userInfo.username}"`;
             loggedInText.classList.remove("hidden");
             settingsButton.classList.remove("hidden");
             logoutButton.classList.remove("hidden");
@@ -158,6 +158,25 @@ class TrayIcon extends TrayIconProcess {
         const centerContainer =
             popup.querySelector<HTMLDivElement>("div.center-content");
         if (!centerContainer) return false;
+
+        const titleText =
+            centerContainer.querySelector<HTMLHeadingElement>("h1#trayTitle");
+        if (!titleText) return false;
+        titleText.innerText = target.app.data.metadata.name + " Dashboard";
+
+        const versionText =
+            centerContainer.querySelector<HTMLParagraphElement>(
+                "p#trayVersionTxt",
+            );
+        if (!versionText) return false;
+        versionText.innerText = "v" + target.app.data.metadata.version;
+
+        const creatorText =
+            centerContainer.querySelector<HTMLParagraphElement>(
+                "p#trayCreatorTxt",
+            );
+        if (!creatorText) return false;
+        creatorText.innerText = "by " + target.app.data.metadata.author;
 
         const loggedInText =
             centerContainer.querySelector<HTMLParagraphElement>(
@@ -457,6 +476,13 @@ class TrayIcon extends TrayIconProcess {
         const centerContainer =
             popup.querySelector<HTMLDivElement>("div.center-content");
         if (!centerContainer) return false;
+
+        const settingsTitleText = popup.querySelector<HTMLHeadingElement>(
+            "h1#traySettingsTitle",
+        );
+        if (!settingsTitleText) return false;
+        settingsTitleText.innerText =
+            target.app.data.metadata.name + " Settings";
 
         const backButton = centerContainer.querySelector<HTMLButtonElement>(
             "button#traySettingsBack",

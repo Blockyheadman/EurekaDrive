@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "name": "EurekaDrive (Beta)",
-        "version": "0.1.0",
+        "name": "EurekaDrive",
+        "version": "1.0.0",
         "author": "Blockyheadman",
         "icon": "@local:icon.png"
     },

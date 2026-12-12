@@ -1,6 +1,10 @@
 <div class="center-content">
     <div class="header">
-        <h1 class="center-text">EurekaDrive Dashboard</h1>
+        <h1 class="center-text" id="trayTitle">Dashboard</h1>
+        <div class="side-by-side uneven-split" style="justify-content: space-between;">
+            <p class="start-text" id="trayVersionTxt"></p>
+            <p class="end-text" id="trayCreatorTxt"></p>
+        </div>
     </div>
     <div class="side-by-side">
         <button id="trayAbout">About</button>
@@ -9,12 +13,12 @@
     <button id="trayCreateAccount">Create Account</button>
     <button id="trayLogin">Login</button>
     <button class="hidden" id="trayLogout">Logout</button>
-    <div class="fill-space"></div>
+    <div class="fill-space-h"></div>
     <div class="spinner-wrapper center-align hidden" id="traySpinner">
         <div class="html-spinner going" style="--size: 32px; --thickness: 4px;"></div>
     </div>
     <p class="center-text hidden" id="trayLoggedInTxt">Logged in as "..."</p>
-    <div class="fill-space"></div>
-    <button class='hidden' id="traySettings">Settings</button>
+    <div class="fill-space-h"></div>
+    <button class="hidden" id="traySettings">Settings</button>
     <button id="trayQuit">Quit App</button>
 </div>

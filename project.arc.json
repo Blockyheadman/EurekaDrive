@@ -1,13 +1,13 @@
 {
     "metadata": {
-        "name": "EurekaDrive (Beta)",
+        "name": "EurekaDrive",
         "description": "Eureka moments in a note-worthy Sacruda drive",
         "author": "Blockyheadman",
-        "version": "0.1.0",
+        "version": "1.0.0",
         "installLocation": "U:/Applications/blockyheadman_eurekaDrive",
         "appId": "blockyheadman_eurekaDrive"
     },
-    "outFile": "EurekaDrive (Beta).arc",
+    "outFile": "EurekaDrive.arc",
     "payloadDir": "src",
     "devPort": 3128,
     "noHotRelaunch": false
