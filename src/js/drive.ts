@@ -131,6 +131,15 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
             totalSize: 0,
         };
 
+        // remove any concealed text from the path
+        const splitPath = path.split("/");
+        splitPath.forEach((part, idx, arr) => {
+            if (part.endsWith(concealedLabel)) {
+                arr[idx] = part.slice(0, -concealedLabel.length);
+            }
+        });
+        path = splitPath.join("/");
+
         const apiResult = await this.serverConnector.readFolderByPath(path);
         if (!apiResult) return this.createDriveNotLoggedInData();
 
@@ -140,7 +149,8 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         const dirs: FolderEntry[] = apiResult.folders
             .map((folder) => {
                 const dir: FolderEntry = {
-                    name: folder.name,
+                    name:
+                        folder.name + (folder.conceiled ? concealedLabel : ""),
                     dateCreated: new Date(folder.createdAt),
                     dateModified: new Date(folder.modifiedAt),
                     itemId: folder._id,
