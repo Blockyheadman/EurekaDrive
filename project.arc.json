@@ -5,7 +5,15 @@
         "author": "Blockyheadman",
         "version": "1.0.0",
         "installLocation": "U:/Applications/blockyheadman_eurekaDrive",
-        "appId": "blockyheadman_eurekaDrive"
+        "appId": "blockyheadman_eurekaDrive",
+        "store": {
+            "image": "icon.png",
+            "banner": "store/banner.png",
+            "screenshots": [
+                "store/screenshots/1.png",
+                "store/screenshots/2.png"
+            ]
+        }
     },
     "outFile": "EurekaDrive.arc",
     "payloadDir": "src",

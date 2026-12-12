@@ -3,7 +3,8 @@
         "name": "EurekaDrive",
         "version": "1.0.0",
         "author": "Blockyheadman",
-        "icon": "@local:icon.png"
+        "icon": "@local:icon.png",
+        "appGroup": "utilities"
     },
     "position": {
         "centered": true,
