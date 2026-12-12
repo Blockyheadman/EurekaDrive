@@ -1,7 +1,7 @@
-<div class="center-content scrollable-v">
+<div class="center-content scrollable-v scroll-gutter">
     <div class="header">
         <h1 class="center-text" id="traySettingsTitle">Settings</h1>
-        <p>Options with '*' require a restart to apply.</p>
+        <p class="center-text">Options with '*' require a restart to apply.</p>
     </div>
     <div class="field">
         <label for="trayShowConcealed">Show concealed notes:</label>
@@ -10,6 +10,10 @@
     <div class="field">
         <label for="trayReadonlyMode">Readonly mode*:</label>
         <input type="checkbox" id="trayReadonlyMode"></input>
+    </div>
+    <div class="field">
+        <label for="trayHideOverwMsg">Suppress overwrite warnings:</label>
+        <input type="checkbox" id="trayHideOverwMsg"></input>
     </div>
     <div class="fill-space-h"></div>
     <button id="traySettingsBack">Go back</button>

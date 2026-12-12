@@ -106,7 +106,7 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         return await this.serverConnector.deleteFolder(folder._id);
     }
 
-    private async deleteNote(note: PartialEurekaNote) {
+    private async deleteNote(note: PartialEurekaNote): Promise<boolean> {
         return await this.serverConnector.deleteNote(note._id);
     }
 
@@ -241,38 +241,54 @@ class EurekaDrive extends FilesystemDrive implements IFilesystemDrive {
         onProgress?.(filesystemProg);
 
         if (note) {
-            await MessageBox(
-                {
-                    title: "Note conflict",
-                    message: `The note you're attempting to write to named
+            const suppressOverwrite: boolean | undefined =
+                this.app.getAppPreference("suppressOverwrite");
+            if (suppressOverwrite) {
+                const text = await data.text();
+
+                const apiResult = await this.serverConnector.writeNote(
+                    note._id,
+                    text,
+                );
+
+                if (!apiResult) return false;
+
+                filesystemProg.value = 1;
+                onProgress?.(filesystemProg);
+            } else {
+                await MessageBox(
+                    {
+                        title: "Note conflict",
+                        message: `The note you're attempting to write to named
                         "${fileNameNoExt}" is conflicting with an existing note.
                         Do you wish to overwrite the existing note?`,
-                    buttons: [
-                        { caption: "No", action: () => {} },
-                        {
-                            caption: "Yes",
-                            action: async () => {
-                                const text = await data.text();
+                        buttons: [
+                            { caption: "No", action: () => {} },
+                            {
+                                caption: "Yes",
+                                action: async () => {
+                                    const text = await data.text();
 
-                                const apiResult =
-                                    await this.serverConnector.writeNote(
-                                        note._id,
-                                        text,
-                                    );
+                                    const apiResult =
+                                        await this.serverConnector.writeNote(
+                                            note._id,
+                                            text,
+                                        );
 
-                                if (!apiResult) return;
+                                    if (!apiResult) return;
 
-                                filesystemProg.value = 1;
-                                onProgress?.(filesystemProg);
+                                    filesystemProg.value = 1;
+                                    onProgress?.(filesystemProg);
+                                },
                             },
-                        },
-                    ],
-                    image: "WarningIcon",
-                    sound: "arcos.dialog.warning",
-                },
-                daemon.getShell()?.pid ?? daemon.pid,
-                true,
-            );
+                        ],
+                        image: "WarningIcon",
+                        sound: "arcos.dialog.warning",
+                    },
+                    daemon.getShell()?.pid ?? daemon.pid,
+                    true,
+                );
+            }
         } else {
             const text = await data.text();
 

@@ -9,6 +9,23 @@ const SettingsHTML = await loadHtml("../settings.html");
 const LoadHTMLFailed =
     "<p>Uh oh.. The content failed to load. Contact the Developer (Blockyheadman) :p</p>";
 
+const aboutText = `
+This is a Eureka Notes drive for Sacruda!
+I thought it was about time this gets written since
+there's been some talk before about this kind of
+project being written, but it never got written..
+Until now!!`;
+
+const creditsText = `
+The base project this is written for is by none other than
+Izaak Kuipers himself! Source code is out there for everyone to see!`;
+
+const createAccountText = `
+EurekaDrive requires an account before continuing.
+If you've never made account there, you can go ahead and do so now.
+Simply just hit the 'Register' button, create an account, and head back to
+the tray here to login.`;
+
 class TrayIcon extends TrayIconProcess {
     override name = "EurekaDriveTray";
     private serverConnector: ServerConnector;
@@ -193,11 +210,7 @@ class TrayIcon extends TrayIconProcess {
                 await MessageBox(
                     {
                         title: "About",
-                        message: `This is a Eureka Notes drive for Sacruda!
-                        I thought it was about time this gets written since
-                        there's been some talk before about this kind of
-                        project being written, but it never got written..
-                        Until now!!`,
+                        message: aboutText,
                         buttons: [
                             {
                                 caption: "Nice!",
@@ -223,8 +236,7 @@ class TrayIcon extends TrayIconProcess {
                 await MessageBox(
                     {
                         title: "Credits",
-                        message: `The base project this is written for is by none other than
-                        Izaak Kuipers himself! Source code is out there for everyone to see!`,
+                        message: creditsText,
                         buttons: [
                             {
                                 caption: "Take me there!",
@@ -268,10 +280,7 @@ class TrayIcon extends TrayIconProcess {
                 await MessageBox(
                     {
                         title: "Before you go..",
-                        message: `EurekaDrive requires an account before continuing.
-                        If you've never made account there, you can go ahead and do so now.
-                        Simply just hit the 'Register' button, create an account, and head back to
-                        the tray here to login.`,
+                        message: createAccountText,
                         buttons: [
                             {
                                 caption: "Take me there!",
@@ -488,6 +497,27 @@ class TrayIcon extends TrayIconProcess {
             "button#traySettingsBack",
         );
         if (!backButton) return false;
+
+        const showConcealedCheckbox =
+            centerContainer.querySelector<HTMLInputElement>(
+                "input#trayShowConcealed",
+            );
+        if (!showConcealedCheckbox) return false;
+
+        const readonlyModeCheckbox =
+            centerContainer.querySelector<HTMLInputElement>(
+                "input#trayReadonlyMode",
+            );
+        if (!readonlyModeCheckbox) return false;
+
+        const suppressOverwriteCheckbox =
+            centerContainer.querySelector<HTMLInputElement>(
+                "input#trayHideOverwMsg",
+            );
+        if (!suppressOverwriteCheckbox) return false;
+
+        // setup the inputs
+
         backButton.addEventListener("click", async () => {
             popup.innerHTML = TrayHTML ?? LoadHTMLFailed;
             if (!(await this.setupBaseInteractions(popup, target))) {
@@ -503,12 +533,6 @@ class TrayIcon extends TrayIconProcess {
             }
         });
 
-        const showConcealedCheckbox =
-            centerContainer.querySelector<HTMLInputElement>(
-                "input#trayShowConcealed",
-            );
-        if (!showConcealedCheckbox) return false;
-
         const showConcealed: boolean | undefined =
             target.getAppPreference("showConcealed");
         showConcealedCheckbox.checked = showConcealed ?? false;
@@ -520,12 +544,6 @@ class TrayIcon extends TrayIconProcess {
             );
         });
 
-        const readonlyModeCheckbox =
-            centerContainer.querySelector<HTMLInputElement>(
-                "input#trayReadonlyMode",
-            );
-        if (!readonlyModeCheckbox) return false;
-
         const readonlyMode: boolean | undefined =
             target.getAppPreference("readonlyMode");
         readonlyModeCheckbox.checked = readonlyMode ?? true;
@@ -535,7 +553,21 @@ class TrayIcon extends TrayIconProcess {
                 "readonlyMode",
                 readonlyModeCheckbox.checked,
             );
+            suppressOverwriteCheckbox.disabled = readonlyModeCheckbox.checked;
             await target.showRequiresRestart();
+        });
+
+        suppressOverwriteCheckbox.disabled = readonlyMode ?? true;
+
+        const suppressOverwrite: boolean | undefined =
+            target.getAppPreference("suppressOverwrite");
+        suppressOverwriteCheckbox.checked = suppressOverwrite ?? false;
+
+        suppressOverwriteCheckbox.addEventListener("change", async () => {
+            target.updateAppPreference(
+                "suppressOverwrite",
+                suppressOverwriteCheckbox.checked,
+            );
         });
 
         return true;

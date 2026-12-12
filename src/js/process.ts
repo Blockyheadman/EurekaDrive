@@ -3,6 +3,12 @@ import { EurekaDrive } from "./drive.js";
 import { ErrorHandler } from "./error.js";
 import { TrayIcon } from "./tray.js";
 
+const welcomeText = `
+It seems this is your first time launching EurekaDrive.
+This TPA mounts and lets you access your Eureka notes within Sacruda!
+Everything you'll need to do to setup or manage the drive is located
+inside the tray icon.`;
+
 class EurekaDriveProcess extends ThirdPartyProcess {
     private readonly driveID: string = "eurekaDrive";
     readonly serverConnector: ServerConnector = new ServerConnector(this);
@@ -144,10 +150,7 @@ class EurekaDriveProcess extends ThirdPartyProcess {
             await MessageBox(
                 {
                     title: "Welcome to EurekaDrive!",
-                    message: `It seems this is your first time launching EurekaDrive.
-            This TPA mounts and lets you access your Eureka notes within Sacruda!
-            Everything you'll need to do to setup or manage the drive is located
-            inside the tray icon.`,
+                    message: welcomeText,
                     buttons: [
                         {
                             caption: "Nevermind..",
@@ -164,6 +167,10 @@ class EurekaDriveProcess extends ThirdPartyProcess {
                                     false,
                                 );
                                 this.updateAppPreference("readonlyMode", true);
+                                this.updateAppPreference(
+                                    "suppressOverwrite",
+                                    false,
+                                );
                                 this.updateAppPreference("ranBefore", true);
                             },
                         },
