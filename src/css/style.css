@@ -13,7 +13,7 @@ div.popup#blockyheadman_eurekaDriveTray {
     }
 
     &:has(div.center-content.scroll-gutter) {
-        padding: 0;
+        padding-right: 4px;
     }
 
     div.center-align {
@@ -31,12 +31,11 @@ div.popup#blockyheadman_eurekaDriveTray {
         gap: 4px;
         align-content: center;
 
-        scrollbar-gutter: stable;
         overflow: hidden;
 
         &.scroll-gutter {
-            padding: 8px;
-            padding-right: 12px;
+            padding: none;
+            padding-right: 4px;
         }
     }
 
