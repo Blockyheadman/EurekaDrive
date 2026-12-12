@@ -2,6 +2,8 @@
 
 ## Eureka moments in a note-worthy Sacruda drive
 
+![EurekaDrive Banner](src/store/banner.png)
+
 This simple TPA for Sacruda implements a drive for your Eureka notes.
 
 ## READ BEFORE INSTALLING
